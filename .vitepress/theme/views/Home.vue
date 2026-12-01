@@ -37,6 +37,7 @@ let lastListPath = null;
 // 上方普通 <script> 块的模块级声明合并后先于 import，import/first 会误报，故禁用
 /* eslint-disable import/first */
 import { mainStore } from "@/store";
+import { smoothScrolling } from "@/utils/helper";
 import { useDesktopAside } from "@/utils/useDesktopAside.mjs";
 import { usePostData } from "@/utils/usePostData.mjs";
 
@@ -180,10 +181,7 @@ const restoreScrollY = (val) => {
   }
   nextTick().then(() => {
     // 平滑滚动
-    window.scrollTo({
-      top: scrollY,
-      behavior: "smooth",
-    });
+    smoothScrolling(scrollY);
     // 清除滚动位置
     store.lastScrollY = 0;
   });

@@ -1,4 +1,6 @@
 import { load } from "cheerio";
+// 本文件会被 config.mjs 直接导入（构建设置阶段走 Node，没有 @ 别名），必须用相对路径
+import { setLenisStopped } from "./lenis.mjs";
 
 // src/href → 加载 Promise。共享加载状态：标签已插入但尚未 load 完成时，
 // 后续调用挂到同一 Promise 上，而不是同步回调（那时全局对象往往还没就绪）。
@@ -587,6 +589,7 @@ export const lockBodyScroll = () => {
   bodyScrollLockCount += 1;
   if (bodyScrollLockCount === 1 && typeof document !== "undefined") {
     document.body.style.overflowY = "hidden";
+    setLenisStopped(true);
   }
 };
 
@@ -594,5 +597,6 @@ export const unlockBodyScroll = () => {
   bodyScrollLockCount = Math.max(0, bodyScrollLockCount - 1);
   if (bodyScrollLockCount === 0 && typeof document !== "undefined") {
     document.body.style.overflowY = "";
+    setLenisStopped(false);
   }
 };

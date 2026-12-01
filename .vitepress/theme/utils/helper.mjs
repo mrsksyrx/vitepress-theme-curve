@@ -1,4 +1,5 @@
 import { mainStore } from "@/store";
+import { scrollTo } from "@/utils/lenis.mjs";
 import { throttle } from "lodash-es";
 
 /**
@@ -31,40 +32,26 @@ export const calculateScroll = throttle(
 );
 
 /**
- * 滚动到元素位置（带顶栏偏移）
- * rect.top 相对视口，必须换算成文档坐标后再 scrollTo，否则滚动过页面后会算错位置
- */
-const scrollToElement = (element) => {
-  const scrollY = window.scrollY || window.pageYOffset || 0;
-  const top = Math.max(0, scrollY + element.getBoundingClientRect().top - 80);
-  window.scrollTo({ top, behavior: "smooth" });
-};
-
-/**
  * 平滑滚动至目标高度或元素
- * @param {number|HTMLElement} target - 目标高度或元素
+ * 统一走 Lenis：桌面端滚轮由 Lenis 接管，直接调 window.scrollTo 会和它的内部位置打架。
+ * 元素与 #id 目标保留 80px 的顶栏偏移。
+ * @param {number|HTMLElement|string} target - 目标高度、元素或 #id
+ * @returns {boolean} 是否已处理
  */
 export const smoothScrolling = (target = 0) => {
   try {
-    if (typeof window === "undefined") return false;
-    if (typeof target === "number") {
-      // 滚动至指定高度
-      window.scrollTo({ top: target, behavior: "smooth" });
-    } else if (target instanceof HTMLElement) {
-      // 滚动至元素
-      scrollToElement(target);
-    } else if (typeof target === "string" && target.startsWith("#")) {
-      // 滚动至 ID
+    if (typeof target === "number") return scrollTo(target);
+    if (target instanceof HTMLElement) return scrollTo(target, { offset: -80 });
+    if (typeof target === "string" && target.startsWith("#")) {
+      // 先解析再交给 Lenis：选择器不存在时保持原来的静默失败，也避免 Lenis 打 warn
       const element = document.querySelector(target);
-      if (element) {
-        scrollToElement(element);
-      }
-    } else {
-      // 滚动至顶部
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      return element ? scrollTo(element, { offset: -80 }) : false;
     }
+    // 滚动至顶部
+    return scrollTo(0);
   } catch (error) {
     console.error("平滑滚动出错：", error);
+    return false;
   }
 };
 

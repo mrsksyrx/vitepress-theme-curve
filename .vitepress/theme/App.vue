@@ -10,7 +10,7 @@
   <!-- 导航栏 -->
   <Nav />
   <!-- 主内容 -->
-  <main :class="['main-layout', { loading: loadingStatus, 'is-post': isPostPage }]">
+  <main :class="['main-layout', { 'is-post': isPostPage }]">
     <!-- 404 -->
     <NotFound v-if="page.isNotFound" />
     <!-- 首页 -->
@@ -91,6 +91,7 @@
 import { storeToRefs } from "pinia";
 import { mainStore, initializeCursor, DEFAULT_FONT_SIZE } from "@/store";
 import { calculateScroll, specialDayGray } from "@/utils/helper";
+import { destroyLenis, initLenis } from "@/utils/lenis.mjs";
 import { ensureGlobalFontsLoaded } from "@/utils/fontLoader.mjs";
 import { safeStorage } from "@/utils/safeStorage.mjs";
 import { finishStorageReset, isStorageWriteBlocked } from "@/utils/storageReset.mjs";
@@ -299,6 +300,7 @@ watch(
 );
 
 onMounted(() => {
+  initLenis();
   initializeCursor();
   // 全站置灰
   specialDayGray();
@@ -381,6 +383,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  destroyLenis();
   cleanupCollapseCards?.();
   cleanupCollapseCards = null;
   window.removeEventListener("scroll", calculateScroll);
@@ -402,9 +405,6 @@ onBeforeUnmount(() => {
   animation: show 0.5s forwards;
   animation-duration: 0.5s;
   display: block;
-  &.loading {
-    display: none;
-  }
   @media (max-width: 768px) {
     padding: 1rem 1.5rem;
     &.is-post {
