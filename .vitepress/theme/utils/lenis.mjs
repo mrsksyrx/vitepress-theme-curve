@@ -18,6 +18,9 @@ export const initLenis = () => {
     anchors: { offset: -80 },
     stopInertiaOnNavigate: true,
     respectReducedMotion: true,
+    // 滚轮落在弹窗、小组件面板这类内部可滚动容器上时交给浏览器原生处理，
+    // 否则 Lenis 会把事件全吞掉，面板翻不动
+    allowNestedScroll: true,
   });
 
   return lenis;

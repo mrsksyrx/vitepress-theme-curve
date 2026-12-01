@@ -29,6 +29,7 @@ source: dev
   - Lenis 滚轮平滑：120ms 时 scrollY=811，1200ms 时=1200
   - 打开设置面板：body `overflowY=hidden` 且 `html` 加 `lenis-stopped`；关闭后两者恢复
   - 跨页锚点：目标标题停在视口 102px 处（期望约 80px 偏移）
+  - 面板滚动：设置面板 `.modal-content` 与小组件面板 `.widgets-body` 滚轮后 `scrollTop` 0→400，页面 `scrollY` 保持 0
   - 圆角：`.s-card` 实测 `32px` + `corner-shape: superellipse(2)`
   - 控制台仅剩与本次无关的 fancybox CDN 加载失败（环境性）
 
@@ -56,6 +57,7 @@ source: dev
 
 - 新增 `.vitepress/theme/utils/lenis.mjs`：单例 `initLenis()` / `destroyLenis()` / `setLenisStopped()` / `scrollTo(target, options)`。`scrollTo` 在 Lenis 未挂载时回退到原生 `window.scrollTo`，保证 SSR 与初始化前调用不报错。
 - 参数沿用上游：`smoothWheel: true`、`syncTouch: false`（触屏保持系统原生滚动）、`lerp: 0.15`、`respectReducedMotion: true`、`anchors.offset: -80`、`stopInertiaOnNavigate: true`。
+- **必须开 `allowNestedScroll: true`**：Lenis 默认把滚轮事件全部吃掉，浮层内部的可滚动容器（设置面板 `.modal-content`、小组件面板 `.widgets-body`，还有播放器列表、BottomPills、移动端菜单等）会直接翻不动。开启后滚轮落在嵌套可滚容器上时交给浏览器原生处理，滚到该容器末端才继续驱动页面。这既是修复，也是恢复 Lenis 引入前的原生行为。
 - `package.json` 增加 `lenis` 依赖；`theme/index.mjs` 引入 `lenis/dist/lenis.css`。
 - **CSS 平滑滚动冲突要自己处理**：上游依赖的 `lenis.css` 在 1.3.29 里已经不含 `scroll-behavior: auto !important`，而 `main.scss` 有全局 `html { scroll-behavior: smooth }`。Lenis 会给自己所在的 `html` 加 `.lenis` 类，因此在 `html` 规则里补 `&.lenis { scroll-behavior: auto }` 精确压制，保留非 Lenis 场景的平滑滚动。
 - `App.vue` 在 `onMounted` 初始化、`onBeforeUnmount` 销毁。
@@ -107,3 +109,4 @@ source: dev
 - **审查发现 popstate 会漏掉幕布前置钩子**：VitePress 1.6.4 的前进/后退直接 `loadPage` 后调 `onAfterRouteChanged`，不经 `onBeforeRouteChange`。照搬「after 里无条件开遮罩」会让后退时页面已换完才开始整屏扫入，还会吞掉这段时间的点击。用 `navPending` 区分「有 before 的跳转」与「历史跳转」。
 - **设计文档一度被发布到线上**：本仓库 `srcExclude` 只排除 `README` / `TODO` / `AGENTS` / `agent`，`docs/` 会被构建成公开页面并排进 sitemap 首条。文档已移到 `agent/compose/spec/`，后续 feature 文档都放这里。
 - **内部工具文件被 `config.mjs` 在 Node 侧导入**：`commonTools.mjs` 由 `.vitepress/config.mjs` 直接 import，构建设置阶段没有 `@` 别名，所以它对 `lenis.mjs` 只能用相对路径；用 `@/utils/lenis.mjs` 会让 `pnpm build` 在加载 config 时就失败。
+- **Lenis 默认会让所有浮层内的滚动容器失效**：这个仓库的浮层大量依赖「整屏 fixed 面板 + 内部 `overflow: auto`」（设置面板、小组件面板、播放器列表、BottomPills、移动端菜单），而 Lenis 会吞掉滚轮事件，只驱动页面本身。用户实测「设置面板翻不动 / 小组件面板也翻不动」即由此而来。解法是 `allowNestedScroll: true`（而非给每个容器逐个加 `data-lenis-prevent`）。**接 Lenis 这类全局滚轮接管库时，先盘点站内所有内部可滚动浮层。**
