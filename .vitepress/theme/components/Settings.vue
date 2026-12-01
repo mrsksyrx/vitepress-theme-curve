@@ -1391,19 +1391,19 @@
             </div>
           </div>
           <div class="set-item">
-            <span class="set-label">繁體中文轉換（實驗性）</span>
+            <span class="set-label">繁体中文转换（实验性）</span>
             <div class="set-options">
               <span
                 :class="['options', { choose: !traditionalChineseEnabled }]"
                 @click="setTraditionalChineseEnabled(false)"
               >
-                關閉
+                关闭
               </span>
               <span
                 :class="['options', { choose: traditionalChineseEnabled }]"
                 @click="setTraditionalChineseEnabled(true)"
               >
-                開啟
+                开启
               </span>
             </div>
           </div>
@@ -1485,6 +1485,12 @@
                 <span class="set-label">内部版本构建时间</span>
                 <div class="set-options">
                   <span class="about-version-pill">{{ branchBuildTime || "暂无" }}</span>
+                </div>
+              </div>
+              <div class="set-item">
+                <span class="set-label">与上游仓库保持同步</span>
+                <div class="set-options">
+                  <span class="about-version-pill">8819c89 - 2026.12.01</span>
                 </div>
               </div>
               <div class="set-item">
@@ -1590,6 +1596,10 @@
                   >
                   预览。<br />该分支的稳定性与完成度可能不佳。</span
                 >
+              </div>
+              <div class="set-item set-item-channel">
+                <span class="set-label">example分支</span>
+                <span class="set-desc">该分支提供了一个开箱即用的模板，可以帮助你快速上手。<br />若有可能，仍建议从master开始构建。<br />该分支的完成度可能不佳，基础版本最为落后，且可能随时被废弃。</span>
               </div>
               <div class="set-item set-item-channel">
                 <span class="set-label">beta/canary分支</span>
