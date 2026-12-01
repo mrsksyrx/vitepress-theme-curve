@@ -1,6 +1,6 @@
 <!-- 全局播放器 -->
 <template>
-  <div v-if="playerShow" class="player-wrapper">
+  <div v-if="playerShow && musicEnabled" class="player-wrapper">
     <!-- 播放列表面板 -->
     <Transition name="playlist">
       <div v-if="!isFolded" class="expanded-panel">
@@ -60,7 +60,7 @@
       <div class="player-capsule" @click="toggleFold">
         <div ref="playerDom" class="player-content" />
       </div>
-      <button v-show="!isFolded" class="ctrl-btn" @click.stop="player?.skipBack()">
+      <button v-show="!isFolded" class="ctrl-btn" @click.stop="switchSong('back')">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
           <path d="M6 6h2v12H6zm3.5 6 8.5 6V6z" />
         </svg>
@@ -73,7 +73,7 @@
           <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
         </svg>
       </button>
-      <button v-show="!isFolded" class="ctrl-btn" @click.stop="player?.skipForward()">
+      <button v-show="!isFolded" class="ctrl-btn" @click.stop="switchSong('forward')">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
           <path d="M6 18 14.5 12 6 6v12zM16 6v12h2V6h-2z" />
         </svg>
@@ -91,6 +91,7 @@ import "aplayer/dist/APlayer.min.css";
 const store = mainStore();
 const { theme } = useData();
 const { enable, url, id, server, type } = theme.value.music;
+const musicEnabled = computed(() => enable === true);
 const {
   playerShow,
   playerAutoPlay,
@@ -110,6 +111,7 @@ const player = ref(null);
 const playerDom = ref(null);
 const suppressHover = ref(false);
 const rotateTimer = ref(null);
+const rotateSwitchTimer = ref(null);
 const hasPlayed = ref(false);
 const allSongs = ref([]);
 const currentIdx = ref(0);
@@ -120,7 +122,13 @@ const currentLyrics = ref([]);
 const activeLyricIndex = ref(-1);
 const userScrolling = ref(false);
 let followResumeTimer = null;
+let suppressHoverTimer = null;
+let rotateGeneration = 0;
+let playlistRequestId = 0;
+let lyricRequestId = 0;
 let disposed = false;
+// 切歌窗口期“新直链就绪后继续播放”的意图（不能依赖 APlayer.paused，见下）
+let playWhenResolved = false;
 
 // 随机轮播
 const rotatePhase = ref("");
@@ -135,20 +143,29 @@ const preloadImage = (src) => {
 };
 
 const startRotate = () => {
-  if (!player.value || hasPlayed.value) return;
+  if (!player.value || hasPlayed.value || !isFolded.value) return;
   rotateTimer.value = setInterval(() => {
-    if (!player.value || hasPlayed.value) {
+    if (!player.value || hasPlayed.value || !isFolded.value) {
       stopRotate();
       return;
     }
+    const generation = ++rotateGeneration;
     rotatePhase.value = "out";
-    setTimeout(async () => {
-      if (!player.value || hasPlayed.value) return;
+    rotateSwitchTimer.value = setTimeout(async () => {
+      if (generation !== rotateGeneration || !player.value || hasPlayed.value || !isFolded.value) {
+        rotatePhase.value = "";
+        return;
+      }
       const len = player.value.list.audios.length;
       const idx = Math.floor(Math.random() * len);
       // 预加载封面
       const cover = allSongs.value[idx]?.cover;
       if (cover) await preloadImage(cover);
+      // 预加载期间可能已展开面板或开始播放，不能再切换旧曲目
+      if (generation !== rotateGeneration || !player.value || hasPlayed.value || !isFolded.value) {
+        rotatePhase.value = "";
+        return;
+      }
       player.value.list.switch(idx);
       currentIdx.value = idx;
       getMusicData();
@@ -157,20 +174,38 @@ const startRotate = () => {
   }, 3000);
 };
 
+const destroyPlayer = () => {
+  player.value?.destroy();
+  player.value = null;
+  if (typeof window !== "undefined") window.$player = null;
+};
+
 const stopRotate = () => {
+  // 同时作废正在淡出/预加载封面的切换任务，避免展开面板后仍切歌
+  rotateGeneration += 1;
   if (rotateTimer.value) {
     clearInterval(rotateTimer.value);
     rotateTimer.value = null;
+  }
+  if (rotateSwitchTimer.value) {
+    clearTimeout(rotateSwitchTimer.value);
+    rotateSwitchTimer.value = null;
   }
 };
 
 const isFolded = playerFolded;
 
+// 面板展开后立即结束未播放前的随机轮换
+watch(isFolded, (folded) => {
+  if (!folded) stopRotate();
+});
+
 const toggleFold = () => {
   isFolded.value = !isFolded.value;
   if (isFolded.value) {
     suppressHover.value = true;
-    setTimeout(() => {
+    clearTimeout(suppressHoverTimer);
+    suppressHoverTimer = setTimeout(() => {
       suppressHover.value = false;
     }, 350);
   }
@@ -187,12 +222,24 @@ const playSong = (idx) => {
   getMusicData();
 };
 
+// 点击上一首/下一首（含媒体键）：切歌即播，直链就绪后由播放意图接续
+const switchSong = (dir) => {
+  if (!player.value) return;
+  hasPlayed.value = true;
+  stopRotate();
+  if (dir === "back") player.value.skipBack();
+  else player.value.skipForward();
+  safePlay();
+};
+
 // 获取播放列表
 const getMusicListData = async () => {
   if (!enable) return false;
   // url 缺失时 new URL(url) 会抛 TypeError，直接跳过
   if (!url) return false;
 
+  // 用请求序号丢弃过期响应，避免快速切换歌单来源时旧请求覆盖新歌单
+  const requestId = ++playlistRequestId;
   try {
     // 根据歌单来源决定使用哪个 ID
     const activeId =
@@ -210,12 +257,13 @@ const getMusicListData = async () => {
       url: song.url ? new URL(song.url, apiOrigin).href : undefined,
       lrc: song.lrc ? new URL(song.lrc, apiOrigin).href : undefined,
     }));
+    if (requestId !== playlistRequestId || disposed) return false;
     allSongs.value = fullList;
-    initAPlayer(fullList?.length ? fullList : []);
+    initAPlayer(fullList?.length ? fullList : [], requestId);
     loadCurrentLyrics();
   } catch (error) {
     console.error("获取播放列表出错：", error);
-    initAPlayer([]);
+    if (requestId === playlistRequestId && !disposed) initAPlayer([]);
   }
 };
 
@@ -228,26 +276,63 @@ const safePlay = () => {
   }
 };
 
+// 浏览器拦截自动播放时 play() 会以 NotAllowedError reject：APlayer 的 UI 和
+// store 的播放状态都要拨回暂停，否则按钮/封面卡在“播放中”、实际没声音
+const handlePlayRejection = (error) => {
+  if (error?.name !== "NotAllowedError") return;
+  player.value?.setUIPaused?.();
+  playState.value = false;
+};
+
 // Meting type=url 是 302 链，最终落到 http:// 网易 CDN，HTTPS 页面会按混合内容
 // 拦截导致 net::ERR_FAILED。浏览器读不到跳转 Location（跨域无 CORS），
 // 走同源 /api/music-url 在服务端解析成 https 直链再交给 <audio>。
+// 只接受明确的 HTTPS 音频直链；音乐接口偶发返回 HTML/404 时不能塞给 <audio>。
+const isSafeResolvedAudioUrl = (value) => {
+  try {
+    const u = new URL(value, window.location.href);
+    const isNetease404 =
+      u.hostname === "music.163.com" && u.pathname.replace(/\/+$/, "") === "/404";
+    return u.protocol === "https:" && !isNetease404;
+  } catch {
+    return false;
+  }
+};
+
+const createTimeoutSignal = (ms) => {
+  if (typeof AbortSignal.timeout === "function") return AbortSignal.timeout(ms);
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), ms);
+  return controller.signal;
+};
+
 const resolveCache = new Map();
+const RESOLVE_CACHE_TTL = 30 * 1000;
 const resolveAudioUrl = async (rawUrl) => {
   if (!rawUrl) return rawUrl;
-  if (resolveCache.has(rawUrl)) return resolveCache.get(rawUrl);
+  const cached = resolveCache.get(rawUrl);
+  if (cached && cached.expires > Date.now()) return cached.value;
+  resolveCache.delete(rawUrl);
   let resolved = String(rawUrl).replace(/^http:\/\//i, "https://");
   try {
-    const res = await fetch(`/api/music-url?url=${encodeURIComponent(rawUrl)}`, {
-      signal: AbortSignal.timeout(8000),
-    });
+    const res = await fetch(
+      `/api/music-url?url=${encodeURIComponent(rawUrl)}&server=${encodeURIComponent(server || "")}`,
+      {
+        signal: createTimeoutSignal(8000),
+      },
+    );
     if (res.ok) {
       const data = await res.json();
-      if (data?.url) resolved = data.url;
+      if (data?.url && isSafeResolvedAudioUrl(data.url)) {
+        resolved = data.url;
+      } else if (data?.url) {
+        console.warn("音频直链解析返回无效地址，使用回退地址");
+      }
     }
   } catch (e) {
     console.warn("解析音频直链失败，回退原始地址：", e);
   }
-  resolveCache.set(rawUrl, resolved);
+  resolveCache.set(rawUrl, { value: resolved, expires: Date.now() + RESOLVE_CACHE_TTL });
   return resolved;
 };
 
@@ -267,7 +352,7 @@ const tryAutoPlayOnInteraction = () => {
 };
 
 // 初始化播放器
-const initAPlayer = async (list) => {
+const initAPlayer = async (list, requestId) => {
   try {
     const playlistData = [...list];
     if (!playlistData?.length) return false;
@@ -275,8 +360,8 @@ const initAPlayer = async (list) => {
     const APlayer = module.default;
     // 先解析首曲，避免 APlayer 挂载后 audio.src 仍为空
     if (playlistData[0]?.url) await resolveAudioUrl(playlistData[0].url);
-    // 卸载后 import/解析可能才完成，避免往空容器挂播放器
-    if (disposed || !playerDom.value) return false;
+    // 卸载或新请求开始后 import/解析可能才完成，避免重复挂载或挂上过期歌单
+    if (disposed || !playerDom.value || requestId !== playlistRequestId) return false;
     player.value = new APlayer({
       container: playerDom.value,
       volume: playerVolume.value,
@@ -286,29 +371,65 @@ const initAPlayer = async (list) => {
       // type: meting → customAudioType 异步解析出 https 直链后再挂到 audio 上
       audio: playlistData.map((song) => ({ ...song, type: "meting" })),
       customAudioType: {
-        meting: (media, song) => {
+        meting: (media, song, ap) => {
           const targetUrl = song.url;
-          resolveAudioUrl(targetUrl).then((resolved) => {
-            // 解析期间可能已切歌，别把旧地址盖到当前 audio 上
-            const nowUrl = player.value?.list?.audios?.[player.value.list.index]?.url;
-            if (nowUrl !== targetUrl) return;
-            const shouldPlay = !player.value?.paused;
-            media.src = resolved;
-            if (shouldPlay) {
-              const p = media.play();
-              if (p && typeof p.catch === "function") p.catch(() => {});
-            }
-          });
+          // 切换前是否在播 = 新歌就绪后是否继续播放。两个浏览器行为坑：load() 会同步把
+          // media.paused 置真；无源窗口期的 play() 不会 reject 而是挂起等音源，所以播放
+          // 意图必须同步记录，不能等 promise 回调（否则切歌后要手动点播放才出声）。
+          playWhenResolved = !ap.paused || !media.paused;
+          // APlayer setAudio 在本回调返回后会立刻 seek(0) + play()。若此刻还挂着
+          // 上一首的 src，旧曲会被从头播出来（切歌必现的串歌/爆音）。这里同步卸掉
+          // 旧曲，让 setAudio 后续的 play() 落在“无源窗口期”（play 补丁同步记录意图），
+          // 直链解析完成后再挂新源播放。
+          media.removeAttribute("src");
+          media.load();
+          resolveAudioUrl(targetUrl)
+            .then((resolved) => {
+              if (disposed || !player.value) return;
+              // 解析期间可能已切歌，别把旧地址盖到当前 audio 上
+              const idx = player.value.list?.index ?? -1;
+              const nowUrl = player.value.list?.audios?.[idx]?.url;
+              if (nowUrl !== targetUrl) return;
+              media.src = resolved;
+              if (playWhenResolved) {
+                const p = media.play();
+                if (p && typeof p.catch === "function") p.catch(handlePlayRejection);
+              }
+            })
+            .catch((error) => console.warn("解析音频直链失败：", error));
         },
       },
     });
-    // APlayer setAudio 会在 customAudioType 异步设好 src 之前调 audio.play()，
-    // 那次 play() 必然 reject，吞掉以免 unhandledrejection 刷屏
+    // 切歌窗口期（旧 src 已卸载、新直链未挂上）的 play() 在 Chrome 不会 reject 而是
+    // 挂起等音源，播放意图必须在调用时同步记录；无论是否拒绝都吞掉，避免
+    // unhandledrejection 刷屏。已有 src 时把拒绝透传给 APlayer，让它在浏览器拦截自动
+    // 播放（NotAllowedError）时把 UI 拨回暂停，避免状态卡在“播放中”。
     if (player.value?.audio?.play) {
-      const rawPlay = player.value.audio.play.bind(player.value.audio);
-      player.value.audio.play = () => {
+      const media = player.value.audio;
+      const rawPlay = media.play.bind(media);
+      media.play = () => {
         const p = rawPlay();
-        return p && typeof p.catch === "function" ? p.catch(() => {}) : p;
+        if (!p || typeof p.catch !== "function") return p;
+        if (!media.getAttribute("src")) {
+          // 无源窗口期收到播放请求：同步记住意图，新直链挂上后接着播
+          playWhenResolved = true;
+          p.catch(() => undefined);
+          return p;
+        }
+        return p.catch((error) => {
+          handlePlayRejection(error);
+          throw error;
+        });
+      };
+    }
+    if (player.value?.audio?.pause) {
+      const media = player.value.audio;
+      const rawPause = media.pause.bind(media);
+      media.pause = () => {
+        // 显式暂停（用户点击、熔断、列表播完）要撤销“就绪后继续播放”的意图
+        playWhenResolved = false;
+        playState.value = false;
+        return rawPause();
       };
     }
     // 同步单曲循环到底层 audio 元素
@@ -329,6 +450,11 @@ const initAPlayer = async (list) => {
       if (playerAutoPlay.value && !hasPlayed.value) {
         safePlay();
       }
+      // 预解析下一首的 HTTPS 直链：自动连播/手动下一首命中 30s 缓存，切歌不再等网络
+      const p = player.value;
+      const nextIdx = p?.nextIndex?.() ?? -1;
+      const nextUrl = p?.list?.audios?.[nextIdx]?.url;
+      if (nextUrl) resolveAudioUrl(nextUrl).catch(() => {});
     });
     player.value?.on("play", () => {
       if (!hasPlayed.value) {
@@ -339,23 +465,35 @@ const initAPlayer = async (list) => {
       currentIdx.value = player.value.list.index;
     });
     player.value?.on("pause", () => {
+      // 切歌窗口期 load() 会触发一次假 pause 事件，不能把状态拨回暂停
+      if (playWhenResolved) return;
       playState.value = false;
     });
-    // APlayer 内置 error 处理器会在 2 秒后 skipForward + play，
-    // 音频连续加载失败时会变成“整本歌单不停轮换”的死循环。这里做熔断。
+    // 切歌瞬间同步索引：播放中切歌（audio 已在播）不会再触发 play 事件，暂停态
+    // 切歌也不触发，只靠 play 事件会让歌词/封面/列表高亮停留在上一首
+    player.value?.on("listswitch", ({ index }) => {
+      if (typeof index !== "number") return;
+      currentIdx.value = index;
+      // listswitch 在 APlayer 更新 DOM 标题之前触发，下一帧再取歌名/封面
+      nextTick(getMusicData);
+    });
+    // 重建后把索引拉回实际首曲（随机模式首曲不一定是 0），避免高亮/歌词停在旧索引
+    currentIdx.value = player.value.list.index;
+    // APlayer 内置 error 处理器会在 2 秒后 skipForward + play，连续加载失败时
+    // 会变成“整本歌单不停轮换”的死循环。熔断时不去劫持 skipForward（那会让手动
+    // 下一首一起失灵），而是发一次同索引 listswitch —— APlayer 正是在 listswitch
+    // 里清掉那个 2 秒自动切歌定时器的，手动切歌能力保持完好。
     let consecutiveAudioErrors = 0;
-    const originalSkipForward = player.value?.skipForward?.bind(player.value);
     player.value?.on("error", () => {
       consecutiveAudioErrors += 1;
-      if (consecutiveAudioErrors >= 3 && originalSkipForward) {
-        player.value.skipForward = () => {};
+      if (consecutiveAudioErrors >= 3 && player.value) {
+        player.value.events?.trigger?.("listswitch", { index: player.value.list.index });
         player.value.pause?.();
         console.error("音频连续加载失败，已停止自动切歌");
       }
     });
     player.value?.on("playing", () => {
       consecutiveAudioErrors = 0;
-      if (originalSkipForward) player.value.skipForward = originalSkipForward;
     });
     getMusicData();
     if (!playerAutoPlay.value) {
@@ -380,8 +518,9 @@ const getMusicData = () => {
       audio?.artist ||
       ""
     ).replace(" - ", "");
-    const songCover = allSongs.value[currentIdx.value]?.cover || "";
-    const songLrc = allSongs.value[currentIdx.value]?.lrc || "";
+    const audioIdx = player.value?.list?.index ?? currentIdx.value;
+    const songCover = allSongs.value[audioIdx]?.cover || "";
+    const songLrc = allSongs.value[audioIdx]?.lrc || "";
     playerData.value = {
       name: songName || "未知曲目",
       artist: songArtist || "未知艺术家",
@@ -405,10 +544,10 @@ const initMediaSession = (title, artist) => {
       player.value?.pause();
     });
     navigator.mediaSession.setActionHandler("previoustrack", () => {
-      player.value?.skipBack();
+      switchSong("back");
     });
     navigator.mediaSession.setActionHandler("nexttrack", () => {
-      player.value?.skipForward();
+      switchSong("forward");
     });
   }
 };
@@ -419,7 +558,7 @@ const parseLrc = (text) => {
   const lines = text.split("\n");
   const result = [];
   const timeMap = new Map();
-  const timeExp = /\[(\d{2,}):(\d{2})(?:\.(\d{2,3}))?\]/g;
+  const timeExp = /\[(\d{1,3}):(\d{2})(?:\.(\d{2,3}))?\]/g;
   for (const line of lines) {
     const matches = [...line.matchAll(timeExp)];
     if (matches.length > 0) {
@@ -443,17 +582,19 @@ const parseLrc = (text) => {
 
 // 加载当前歌曲歌词
 const loadCurrentLyrics = async () => {
+  const requestId = ++lyricRequestId;
   currentLyrics.value = [];
   activeLyricIndex.value = -1;
   const song = allSongs.value[currentIdx.value];
   if (!song?.lrc) return;
   try {
     const res = await fetch(song.lrc);
-    if (res.ok) {
-      const text = await res.text();
+    const text = await res.text();
+    if (res.ok && !disposed && requestId === lyricRequestId) {
       currentLyrics.value = parseLrc(text);
     }
   } catch (e) {
+    if (disposed || requestId !== lyricRequestId) return;
     console.warn("Failed to load lyrics", e);
   }
 };
@@ -514,12 +655,19 @@ watch(currentIdx, () => {
 watch(
   () => playerShow.value,
   (val) => {
-    if (!val) return false;
+    if (!val) {
+      playlistRequestId += 1;
+      lyricRequestId += 1;
+      currentLyrics.value = [];
+      activeLyricIndex.value = -1;
+      destroyPlayer();
+      stopRotate();
+      playState.value = false;
+      return;
+    }
     currentLyrics.value = [];
     activeLyricIndex.value = -1;
-    player.value?.destroy();
-    // 清理：destroy 后置空 player 并停止轮播定时器，避免悬空引用与残留 interval
-    player.value = null;
+    destroyPlayer();
     stopRotate();
     getMusicListData();
   },
@@ -571,9 +719,7 @@ watch(
     clearTimeout(musicSourceTimer);
     musicSourceTimer = setTimeout(() => {
       if (playerMusicSource.value === "custom" && !playerCustomIds.value) return;
-      player.value?.destroy();
-      // 清理：destroy 后置空 player 并停止轮播定时器，避免悬空引用与残留 interval
-      player.value = null;
+      destroyPlayer();
       stopRotate();
       allSongs.value = [];
       hasPlayed.value = false;
@@ -624,17 +770,19 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   disposed = true;
+  // 使仍在途的歌单/歌词请求失效，避免卸载后继续写状态
+  playlistRequestId += 1;
+  lyricRequestId += 1;
   stopRotate();
   clearTimeout(followResumeTimer);
+  clearTimeout(suppressHoverTimer);
   clearTimeout(musicSourceTimer);
   if (autoPlayInteractionHandler) {
     document.removeEventListener("click", autoPlayInteractionHandler);
     document.removeEventListener("keydown", autoPlayInteractionHandler);
     autoPlayInteractionHandler = null;
   }
-  player.value?.destroy();
-  // 清理：destroy 后置空 player（stopRotate 已在上方调用）
-  player.value = null;
+  destroyPlayer();
 });
 </script>
 
@@ -818,7 +966,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 44px;
+  height: var(--player-pill-height);
   transition: transform 0.3s;
   &:active {
     transform: scale(0.98);
@@ -829,7 +977,7 @@ onBeforeUnmount(() => {
 // 胶囊（展开/折叠）
 .player-capsule {
   position: relative;
-  height: 44px;
+  height: var(--player-pill-height);
   cursor: pointer;
   transition: transform var(--press-out) var(--press-ease);
   &:active {
@@ -1062,8 +1210,8 @@ onBeforeUnmount(() => {
 
 // 控制按钮
 .ctrl-btn {
-  width: 44px;
-  height: 44px;
+  width: var(--player-pill-height);
+  height: var(--player-pill-height);
   border-radius: 50%;
   border: 1px solid var(--main-card-border);
   background-color: var(--main-card-background);

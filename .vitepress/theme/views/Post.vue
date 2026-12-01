@@ -44,6 +44,25 @@
             <i class="iconfont icon-fire" />
             <span id="twikoo_visitors" class="artalk-pv-count">-</span>
           </span>
+          <!-- 分享 -->
+          <span class="share meta hover" title="分享本页" @click="openSharePanel">
+            <svg
+              class="share-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="18" cy="5" r="3" />
+              <circle cx="6" cy="12" r="3" />
+              <circle cx="18" cy="19" r="3" />
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+            </svg>
+            <span class="name">分享</span>
+          </span>
         </div>
         <div class="meta-row stats">
           <!-- 字数 -->
@@ -116,11 +135,33 @@
               <span class="name">{{ item }}</span>
             </a>
           </div>
-          <a href="mailto:feedback@sgexilq.com" class="report">
-            <i class="iconfont icon-report" />
-            反馈与投诉
-          </a>
+          <div class="meta-actions">
+            <span class="share-btn" @click="openSharePanel">
+              <svg
+                class="share-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="18" cy="5" r="3" />
+                <circle cx="6" cy="12" r="3" />
+                <circle cx="18" cy="19" r="3" />
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+              </svg>
+              分享
+            </span>
+            <EditLink />
+            <a href="mailto:feedback@sgexilq.com" class="report">
+              <i class="iconfont icon-report" />
+              反馈与投诉
+            </a>
+          </div>
         </div>
+        <LikeButton />
         <RewardBtn />
         <!-- 下一篇 -->
         <NextPost />
@@ -132,10 +173,30 @@
       <Aside v-if="isDesktopAsideVisible" showToc />
     </div>
   </div>
+  <!-- 移动端文章阅读入口：打开小组件面板，目录固定排在首位 -->
+  <Teleport to="body">
+    <button
+      ref="tocEntryRef"
+      v-show="showMobileTocEntry"
+      :class="[
+        'mobile-toc-entry',
+        { hidden: store.footerIsShow, 'is-blurred': store.backgroundBlur },
+      ]"
+      type="button"
+      aria-label="打开目录与小组件"
+      :aria-expanded="store.mobileWidgetsShow"
+      aria-haspopup="dialog"
+      @click.prevent.stop="store.changeShowStatus('mobileWidgetsShow')"
+    >
+      <i class="iconfont icon-toc" />
+    </button>
+  </Teleport>
 </template>
 
 <script setup>
+import { mainStore } from "@/store";
 import { daysPassedAt, formatTimestampAt, useClientNow } from "@/utils/useClientNow.mjs";
+import { useIsMobileLayout } from "@/utils/layout.js";
 import initFancybox from "@/utils/initFancybox";
 import { ensureCodeFontLoaded } from "@/utils/fontLoader.mjs";
 import { useDesktopAside } from "@/utils/useDesktopAside.mjs";
@@ -144,11 +205,17 @@ import { usePostData } from "@/utils/usePostData.mjs";
 // 后者顶部 import 了 globby / fs-extra（Node-only），引入会把它们打进浏览器
 // 产物（globby@14 → @sindresorhus/merge-streams → node:stream），导致构建失败：
 //   "PassThrough" is not exported by "__vite-browser-external"
-import { toUTCMidnightTimestamp, toDateString } from "@/utils/dateAnchor.mjs";
+import {
+  toUTCMidnightTimestamp,
+  toDateString,
+  toLocalDateStringFromTimestamp,
+} from "@/utils/dateAnchor.mjs";
 // 同样必须从零依赖模块引入，理由同 dateAnchor.mjs
 import { normalizeList } from "@/utils/normalizeList.mjs";
 import PasswordProtect from "@/components/PasswordProtect.vue";
 import DOMPurify from "dompurify";
+const store = mainStore();
+const isMobileLayout = useIsMobileLayout();
 const { page, theme, frontmatter } = useData();
 const { isDesktopAsideVisible } = useDesktopAside();
 const { postData, loadPostData } = usePostData();
@@ -180,7 +247,9 @@ const postMetaData = computed(() => {
     id: postId.value,
     title: frontmatter.value.title || page.value.title,
     date,
-    dateYMD: frontmatter.value.date ? toDateString(frontmatter.value.date) : toDateString(date),
+    dateYMD: frontmatter.value.date
+      ? toDateString(frontmatter.value.date)
+      : toLocalDateStringFromTimestamp(date),
     lastModified: page.value.lastUpdated,
     tags: normalizeList(frontmatter.value.tags),
     categories: normalizeList(frontmatter.value.categories),
@@ -196,11 +265,130 @@ const expiredDays = computed(() =>
   daysPassedAt(postMetaData.value?.dateYMD || postMetaData.value?.date, now.value),
 );
 
+// 打开分享面板：模板里不能直接写 window.$share（会被编译成 _ctx.window）
+const openSharePanel = () => window.$share?.open(postMetaData.value?.title);
+
 // 密码保护相关
 const hasPassword = computed(() => !!(frontmatter.value.password || frontmatter.value.enc));
 const isUnlocked = ref(false);
 // 加密文章解密后的正文 HTML
 const decryptedHtml = ref(null);
+
+// 移动端目录入口遵循小组件面板开关，密码文章解锁后才提供目录
+const showMobileTocEntry = computed(
+  () =>
+    isMobileLayout.value &&
+    store.mobileWidgetsEnabled &&
+    theme.value.aside?.toc?.enable === true &&
+    (!hasPassword.value || isUnlocked.value),
+);
+
+// 移动端播放器胶囊可见时，目录按钮需要向上避让，避免与歌词胶囊重叠
+const isPlayerPillVisible = computed(
+  () =>
+    isMobileLayout.value &&
+    store.islandStyle === "extended" &&
+    store.playerShow &&
+    theme.value.music?.enable === true,
+);
+
+const tocEntryRef = ref(null);
+// 播放器胶囊宽度会随歌词长度变化：只有真实压到左下角时才抬高按钮
+let playerResizeObserver = null;
+let playerMutationObserver = null;
+let playerStackEl = null;
+let tocEntryFrame = null;
+let tocEntryAlive = false;
+
+const measureTocEntryPosition = () => {
+  const button = tocEntryRef.value;
+  if (!button) return;
+  const stack = document.querySelector(".pill-stack");
+  if (!isPlayerPillVisible.value || !stack) {
+    button.style.setProperty("--mobile-toc-raise", "0px");
+    return;
+  }
+  const buttonRect = button.getBoundingClientRect();
+  if (!buttonRect.width) {
+    button.style.setProperty("--mobile-toc-raise", "0px");
+    return;
+  }
+  // 按钮基准位置与播放器共用同一条底部基线，不受当前抬高影响
+  const baseBottom = parseFloat(getComputedStyle(stack).bottom) || 0;
+  const baseButtonBottom = window.innerHeight - baseBottom;
+  const gap = 8;
+  const obstacles = Array.from(
+    stack.querySelectorAll(".pill-card, .pill-ctrl-bar, .pill-lyric"),
+  ).filter((el) => {
+    const rect = el.getBoundingClientRect();
+    if (!rect.width || !rect.height) return false;
+    // 只要实体横向进入按钮所在列，就整体避让，避免抬高后撞上控制条
+    return rect.left < buttonRect.right + gap && rect.right > buttonRect.left - gap;
+  });
+  if (!obstacles.length) {
+    button.style.setProperty("--mobile-toc-raise", "0px");
+    return;
+  }
+  // 抬高到最上方障碍物之上，展开播放器面板时也不会被遮住
+  const obstacleTop = Math.min(...obstacles.map((el) => el.getBoundingClientRect().top));
+  const raise = Math.max(0, baseButtonBottom - obstacleTop + gap);
+  button.style.setProperty("--mobile-toc-raise", `${Math.round(raise)}px`);
+};
+
+const scheduleTocEntryMeasure = () => {
+  if (typeof window === "undefined") return;
+  if (tocEntryFrame) cancelAnimationFrame(tocEntryFrame);
+  tocEntryFrame = requestAnimationFrame(() => {
+    tocEntryFrame = null;
+    measureTocEntryPosition();
+  });
+};
+
+const disconnectPlayerObservers = () => {
+  playerResizeObserver?.disconnect();
+  playerMutationObserver?.disconnect();
+  playerResizeObserver = null;
+  playerMutationObserver = null;
+  if (playerStackEl) {
+    playerStackEl.removeEventListener("transitionend", scheduleTocEntryMeasure);
+    playerStackEl = null;
+  }
+};
+
+const observePlayerStack = () => {
+  disconnectPlayerObservers();
+  if (!isPlayerPillVisible.value) {
+    tocEntryRef.value?.style.setProperty("--mobile-toc-raise", "0px");
+    return;
+  }
+  nextTick(() => {
+    if (!tocEntryAlive) return;
+    const stack = document.querySelector(".pill-stack");
+    if (!stack || typeof ResizeObserver === "undefined") return;
+    playerStackEl = stack;
+    // 展开/收起使用 transform 过渡，尺寸不变但位置会变，过渡结束后补测一次
+    stack.addEventListener("transitionend", scheduleTocEntryMeasure);
+    playerResizeObserver = new ResizeObserver(scheduleTocEntryMeasure);
+    const observeStackChildren = () => {
+      playerResizeObserver.disconnect();
+      playerResizeObserver.observe(stack);
+      stack.querySelectorAll(".pill-card, .pill-ctrl-bar, .pill-lyric").forEach((el) => {
+        playerResizeObserver.observe(el);
+      });
+      scheduleTocEntryMeasure();
+    };
+    playerMutationObserver = new MutationObserver(observeStackChildren);
+    playerMutationObserver.observe(stack, { childList: true, subtree: true });
+    observeStackChildren();
+  });
+};
+
+watch(isPlayerPillVisible, () => observePlayerStack());
+watch(showMobileTocEntry, () => scheduleTocEntryMeasure());
+watch(
+  () => store.footerIsShow,
+  () => scheduleTocEntryMeasure(),
+);
 
 // post→post SPA 路由复用同一实例，切换文章时清空解密态，
 // 否则上一篇已解锁的正文会串到下一篇，密码框也不再出现
@@ -218,12 +406,15 @@ watch(
 const handleUnlocked = async (html) => {
   // 纵深防御：解密 HTML 仍走 v-html，先过一遍 DOMPurify
   // （默认已放行 data-* / class / style，此处补齐任务清单复选框）
-  if (html) {
-    decryptedHtml.value = DOMPurify.sanitize(html, {
-      ADD_TAGS: ["input"],
-      ADD_ATTR: ["checked", "disabled"],
-    });
-  }
+  // undefined 是旧版明文密码解锁，不提供解密 HTML，继续走 <Content />；
+  // "" 是加密文章的空正文，必须保留为空字符串，不能回落到 <Content />。
+  decryptedHtml.value =
+    html === undefined
+      ? null
+      : DOMPurify.sanitize(html ?? "", {
+          ADD_TAGS: ["input"],
+          ADD_ATTR: ["checked", "disabled"],
+        });
   isUnlocked.value = true;
   // 解密内容晚于首次挂载插入，代码高亮需要补一次
   await nextTick();
@@ -238,15 +429,79 @@ const loadCodeFontIfNeeded = async () => {
 };
 
 onMounted(() => {
+  tocEntryAlive = true;
   loadPostData();
   initFancybox(theme.value);
   loadCodeFontIfNeeded();
+  observePlayerStack();
+  window.addEventListener("resize", scheduleTocEntryMeasure, { passive: true });
   // 解锁状态由 PasswordProtect 自行检查（加密文章需先解密出内容）
+});
+
+onBeforeUnmount(() => {
+  tocEntryAlive = false;
+  disconnectPlayerObservers();
+  if (tocEntryFrame) cancelAnimationFrame(tocEntryFrame);
+  window.removeEventListener("resize", scheduleTocEntryMeasure);
 });
 </script>
 
 <style lang="scss" scoped>
 @use "../style/post.scss";
+
+.mobile-toc-entry {
+  position: fixed;
+  left: 20px;
+  bottom: calc(
+    var(--player-pill-bottom) + env(safe-area-inset-bottom, 0px) + var(--mobile-toc-raise, 0px)
+  );
+  z-index: var(--z-player);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--player-pill-height);
+  height: var(--player-pill-height);
+  min-height: var(--player-pill-height);
+  padding: 0;
+  pointer-events: auto;
+  touch-action: manipulation;
+  border: 1px solid var(--main-card-border);
+  border-radius: 999px;
+  color: var(--main-font-color);
+  background-color: var(--main-card-background);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+  cursor: pointer;
+  transition:
+    opacity 0.3s,
+    transform 0.3s,
+    bottom 0.3s ease,
+    color 0.3s,
+    border-color 0.3s,
+    background-color 0.3s;
+  .iconfont {
+    font-size: 18px;
+    opacity: 0.75;
+  }
+  &:hover {
+    color: var(--main-color);
+    border-color: var(--main-color);
+    background-color: var(--main-color-bg);
+  }
+  &:active {
+    transform: scale(0.95);
+    transition-duration: var(--press-in);
+  }
+  &.hidden {
+    opacity: 0;
+    transform: translateY(100px);
+    pointer-events: none;
+  }
+  &.is-blurred {
+    background-color: var(--frosted-card-background);
+    -webkit-backdrop-filter: blur(var(--frosted-blur));
+    backdrop-filter: blur(var(--frosted-blur));
+  }
+}
 
 .password-protect-wrapper {
   width: 100%;
@@ -366,10 +621,20 @@ onMounted(() => {
             font-size: 18px;
           }
         }
+        &.share {
+          // 分享按钮排在热度之后
+          order: 6;
+          .share-icon {
+            width: 16px;
+            height: 16px;
+            margin-right: 6px;
+          }
+        }
         &.hover {
           transition:
             color 0.3s,
-            background-color 0.3s;
+            background-color 0.3s,
+            transform var(--press-out) var(--press-ease);
           cursor: pointer;
           &:hover {
             color: var(--main-color);
@@ -377,6 +642,10 @@ onMounted(() => {
             .iconfont {
               color: var(--main-color);
             }
+          }
+          &:active {
+            transform: scale(0.95);
+            transition-duration: var(--press-in);
           }
         }
       }
@@ -472,6 +741,40 @@ onMounted(() => {
             }
           }
         }
+        .meta-actions {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+        .share-btn {
+          display: flex;
+          flex-direction: row;
+          align-items: center;
+          padding: 6px 12px;
+          font-size: 14px;
+          font-weight: bold;
+          border-radius: 8px;
+          background-color: var(--main-card-border);
+          white-space: nowrap;
+          cursor: pointer;
+          transition:
+            color 0.3s,
+            background-color 0.3s,
+            transform var(--press-out) var(--press-ease);
+          .share-icon {
+            width: 16px;
+            height: 16px;
+            margin-right: 6px;
+          }
+          &:hover {
+            color: var(--main-color);
+            background-color: var(--main-color-bg);
+          }
+          &:active {
+            transform: scale(0.95);
+            transition-duration: var(--press-in);
+          }
+        }
         .report {
           display: flex;
           flex-direction: row;
@@ -556,8 +859,11 @@ onMounted(() => {
               margin-top: 12px;
             }
           }
-          .report {
+          .meta-actions {
             margin-top: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
           }
         }
       }

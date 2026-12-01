@@ -816,10 +816,10 @@
             <div class="set-item">
               <span class="set-label">音乐播放器</span>
               <div class="set-options">
-                <span :class="['options', { choose: !playerShow }]" @click="playerShow = false">
+                <span :class="['options', { choose: !playerShow }]" @click="setPlayerShow(false)">
                   关闭
                 </span>
-                <span :class="['options', { choose: playerShow }]" @click="playerShow = true">
+                <span :class="['options', { choose: playerShow }]" @click="setPlayerShow(true)">
                   开启
                 </span>
               </div>
@@ -829,13 +829,13 @@
               <div class="set-options">
                 <span
                   :class="['options', { choose: islandStyle === 'standard' }]"
-                  @click="islandStyle = 'standard'"
+                  @click="setIslandStyle('standard')"
                 >
                   标准
                 </span>
                 <span
                   :class="['options', { choose: islandStyle === 'extended' }]"
-                  @click="islandStyle = 'extended'"
+                  @click="setIslandStyle('extended')"
                 >
                   拓展
                 </span>
@@ -846,13 +846,13 @@
               <div class="set-options">
                 <span
                   :class="['options', { choose: !playerAutoPlay }]"
-                  @click="playerAutoPlay = false"
+                  @click="setPlayerAutoPlay(false)"
                 >
                   关闭
                 </span>
                 <span
                   :class="['options', { choose: playerAutoPlay }]"
-                  @click="playerAutoPlay = true"
+                  @click="setPlayerAutoPlay(true)"
                 >
                   开启
                 </span>
@@ -863,19 +863,19 @@
               <div class="set-options">
                 <span
                   :class="['options', { choose: playerPlayMode === 'list' }]"
-                  @click="playerPlayMode = 'list'"
+                  @click="setPlayerPlayMode('list')"
                 >
                   顺序
                 </span>
                 <span
                   :class="['options', { choose: playerPlayMode === 'shuffle' }]"
-                  @click="playerPlayMode = 'shuffle'"
+                  @click="setPlayerPlayMode('shuffle')"
                 >
                   随机
                 </span>
                 <span
                   :class="['options', { choose: playerPlayMode === 'single' }]"
-                  @click="playerPlayMode = 'single'"
+                  @click="setPlayerPlayMode('single')"
                 >
                   单曲循环
                 </span>
@@ -886,13 +886,13 @@
               <div class="set-options">
                 <span
                   :class="['options', { choose: playerMusicSource === 'preset' }]"
-                  @click="playerMusicSource = 'preset'"
+                  @click="setPlayerMusicSource('preset')"
                 >
                   泠の预设
                 </span>
                 <span
                   :class="['options', { choose: playerMusicSource === 'custom' }]"
-                  @click="playerMusicSource = 'custom'"
+                  @click="setPlayerMusicSource('custom')"
                 >
                   自定义
                 </span>
@@ -930,13 +930,13 @@
               <div class="set-options">
                 <span
                   :class="['options', { choose: !islandPlayerSupport }]"
-                  @click="islandPlayerSupport = false"
+                  @click="setIslandPlayerSupport(false)"
                 >
                   关闭
                 </span>
                 <span
                   :class="['options', { choose: islandPlayerSupport }]"
-                  @click="islandPlayerSupport = true"
+                  @click="setIslandPlayerSupport(true)"
                 >
                   开启
                 </span>
@@ -1007,13 +1007,13 @@
               <div class="set-options">
                 <span
                   :class="['options', { choose: !readingProgressEnabled }]"
-                  @click="readingProgressEnabled = false"
+                  @click="setReadingProgressEnabled(false)"
                 >
                   关闭
                 </span>
                 <span
                   :class="['options', { choose: readingProgressEnabled }]"
-                  @click="readingProgressEnabled = true"
+                  @click="setReadingProgressEnabled(true)"
                 >
                   开启
                 </span>
@@ -1024,13 +1024,13 @@
               <div class="set-options">
                 <span
                   :class="['options', { choose: !backgroundBlur }]"
-                  @click="backgroundBlur = false"
+                  @click="setBackgroundBlur(false)"
                 >
                   关闭
                 </span>
                 <span
                   :class="['options', { choose: backgroundBlur }]"
-                  @click="backgroundBlur = true"
+                  @click="setBackgroundBlur(true)"
                 >
                   开启
                 </span>
@@ -1073,13 +1073,13 @@
               <div class="set-options">
                 <span
                   :class="['options', { choose: !weatherWidgetEnabled }]"
-                  @click="weatherWidgetEnabled = false"
+                  @click="setWeatherWidgetEnabled(false)"
                 >
                   关闭
                 </span>
                 <span
                   :class="['options', { choose: weatherWidgetEnabled }]"
-                  @click="weatherWidgetEnabled = true"
+                  @click="setWeatherWidgetEnabled(true)"
                 >
                   开启
                 </span>
@@ -1090,13 +1090,13 @@
               <div class="set-options">
                 <span
                   :class="['options', { choose: !helloGithubWidgetEnabled }]"
-                  @click="helloGithubWidgetEnabled = false"
+                  @click="setHelloGithubWidgetEnabled(false)"
                 >
                   关闭
                 </span>
                 <span
                   :class="['options', { choose: helloGithubWidgetEnabled }]"
-                  @click="helloGithubWidgetEnabled = true"
+                  @click="setHelloGithubWidgetEnabled(true)"
                 >
                   开启
                 </span>
@@ -1107,13 +1107,13 @@
               <div class="set-options">
                 <span
                   :class="['options', { choose: !tagsWidgetEnabled }]"
-                  @click="tagsWidgetEnabled = false"
+                  @click="setTagsWidgetEnabled(false)"
                 >
                   关闭
                 </span>
                 <span
                   :class="['options', { choose: tagsWidgetEnabled }]"
-                  @click="tagsWidgetEnabled = true"
+                  @click="setTagsWidgetEnabled(true)"
                 >
                   开启
                 </span>
@@ -1140,6 +1140,23 @@
           </div>
         </div>
         <div class="set-item">
+          <span class="set-label">相关文章推荐</span>
+          <div class="set-options">
+            <span
+              :class="['options', { choose: !relatedPostEnabled }]"
+              @click="setRelatedPostEnabled(false)"
+            >
+              关闭
+            </span>
+            <span
+              :class="['options', { choose: relatedPostEnabled }]"
+              @click="setRelatedPostEnabled(true)"
+            >
+              开启
+            </span>
+          </div>
+        </div>
+        <div class="set-item">
           <span class="set-label">天气小组件选项</span>
           <div class="set-options">
             <span
@@ -1157,9 +1174,9 @@
               <div class="set-options">
                 <span
                   :class="['options', { choose: weatherLocationMode === 'satellite' }]"
-                  @click="switchLocationMode('satellite', '自动')"
+                  @click="switchLocationMode('satellite', '精确')"
                 >
-                  自动
+                  精确
                 </span>
                 <span
                   :class="['options', { choose: weatherLocationMode === 'ip' }]"
@@ -1195,20 +1212,9 @@
                     box-sizing: border-box;
                   "
                   placeholder="例如：苏州"
-                  @keyup.enter="
-                    weatherRefreshTrigger++;
-                    window.dispatchEvent(new Event('weather-refresh'));
-                  "
+                  @keyup.enter="weatherRefreshTrigger++"
                 />
-                <span
-                  class="options"
-                  @click="
-                    weatherRefreshTrigger++;
-                    window.dispatchEvent(new Event('weather-refresh'));
-                  "
-                >
-                  确认
-                </span>
+                <span class="options" @click="weatherRefreshTrigger++"> 确认 </span>
               </div>
             </div>
             <div class="set-item">
@@ -1361,6 +1367,46 @@
               </div>
             </div>
           </Transition>
+          <div class="set-item">
+            <span class="set-label">搜索数据来源</span>
+            <div class="set-options">
+              <span
+                :class="['options', { choose: localSearchMode === 'off' }]"
+                @click="setLocalSearchMode('off')"
+              >
+                云端
+              </span>
+              <span
+                :class="['options', { choose: localSearchMode === 'on' }]"
+                @click="setLocalSearchMode('on')"
+              >
+                自动
+              </span>
+              <span
+                :class="['options', { choose: localSearchMode === 'always' }]"
+                @click="setLocalSearchMode('always')"
+              >
+                仅本地
+              </span>
+            </div>
+          </div>
+          <div class="set-item">
+            <span class="set-label">繁体中文转换（实验性）</span>
+            <div class="set-options">
+              <span
+                :class="['options', { choose: !traditionalChineseEnabled }]"
+                @click="setTraditionalChineseEnabled(false)"
+              >
+                关闭
+              </span>
+              <span
+                :class="['options', { choose: traditionalChineseEnabled }]"
+                @click="setTraditionalChineseEnabled(true)"
+              >
+                开启
+              </span>
+            </div>
+          </div>
           <!-- 开发中的功能（开发模式） -->
           <template v-if="store.devMode === 2">
             <div class="set-item">
@@ -1377,30 +1423,13 @@
             <Transition name="fade-up">
               <div v-if="devFeaturesExpanded" class="set-expand-box">
                 <div class="set-item">
-                  <span class="set-label">PWA 缓存增强</span>
-                  <div class="set-options">
-                    <span
-                      :class="['options', { choose: !pwaCacheEnabled }]"
-                      @click="pwaCacheEnabled = false"
-                    >
-                      关闭
-                    </span>
-                    <span
-                      :class="['options', { choose: pwaCacheEnabled }]"
-                      @click="pwaCacheEnabled = true"
-                    >
-                      开启
-                    </span>
-                  </div>
-                </div>
-                <div v-if="pwaCacheEnabled" class="set-item">
                   <span class="set-label">阅读历史条目上限</span>
                   <div class="set-options">
                     <span
                       v-for="limit in [50, 100, 200, 500, 0]"
                       :key="limit"
                       :class="['options', { choose: readingHistoryLimit === limit }]"
-                      @click="readingHistoryLimit = limit"
+                      @click="setReadingHistoryLimit(limit)"
                     >
                       {{ limit === 0 ? "无限" : limit }}
                     </span>
@@ -1417,13 +1446,13 @@
                   <div class="set-options">
                     <span
                       :class="['options', { choose: !imageWebpEnabled }]"
-                      @click="imageWebpEnabled = false"
+                      @click="setImageWebpEnabled(false)"
                     >
                       关闭
                     </span>
                     <span
                       :class="['options', { choose: imageWebpEnabled }]"
-                      @click="imageWebpEnabled = true"
+                      @click="setImageWebpEnabled(true)"
                     >
                       开启
                     </span>
@@ -1456,6 +1485,12 @@
                 <span class="set-label">内部版本构建时间</span>
                 <div class="set-options">
                   <span class="about-version-pill">{{ branchBuildTime || "暂无" }}</span>
+                </div>
+              </div>
+              <div class="set-item">
+                <span class="set-label">与上游仓库保持同步</span>
+                <div class="set-options">
+                  <span class="about-version-pill">8819c89 - 2026.12.01</span>
                 </div>
               </div>
               <div class="set-item">
@@ -1563,6 +1598,10 @@
                 >
               </div>
               <div class="set-item set-item-channel">
+                <span class="set-label">example分支</span>
+                <span class="set-desc">该分支提供了一个开箱即用的模板，可以帮助你快速上手。<br />若有可能，仍建议从master开始构建。<br />该分支的完成度可能不佳，基础版本最为落后，且可能随时被废弃。</span>
+              </div>
+              <div class="set-item set-item-channel">
                 <span class="set-label">beta/canary分支</span>
                 <span class="set-desc">已移除不再需要的分支。</span>
               </div>
@@ -1653,32 +1692,77 @@
             </div>
           </Transition>
           <div class="set-item">
-            <span class="set-label">恢复默认配置</span>
+            <span class="set-label">还原</span>
             <div class="set-options">
               <span
-                v-if="!showResetConfirm"
-                class="options reset-btn"
-                @click="
-                  showResetConfirm = true;
-                  scrollToResetWarn();
-                  showResetWarning();
-                "
+                :class="['options', { choose: restoreSectionExpanded }]"
+                @click="restoreSectionExpanded = !restoreSectionExpanded"
               >
-                确认
+                {{ restoreSectionExpanded ? "收起" : "展开" }}
               </span>
             </div>
           </div>
           <Transition name="fade-up">
-            <div
-              v-if="showResetConfirm"
-              ref="resetWarnRef"
-              class="set-warn"
-              @click="showResetConfirm = false"
-            >
-              <span class="warn-text"
-                >你指的是要恢复默认配置吗，此操作将清空所有本地存储并完全重新拉取资源</span
-              >
-              <span class="options" @click.stop="handleResetConfig">确认</span>
+            <div v-if="restoreSectionExpanded" class="set-expand-box">
+              <div class="set-item">
+                <span class="set-label">恢复默认配置</span>
+                <div class="set-options">
+                  <span
+                    v-if="!showResetConfirm"
+                    class="options reset-btn"
+                    @click="
+                      showResetConfirm = true;
+                      scrollToResetWarn();
+                      showResetWarning();
+                    "
+                  >
+                    确认
+                  </span>
+                </div>
+              </div>
+              <Transition name="fade-up">
+                <div
+                  v-if="showResetConfirm"
+                  ref="resetWarnRef"
+                  class="set-warn"
+                  @click="showResetConfirm = false"
+                >
+                  <span class="warn-text"
+                    >你指的是要恢复默认配置吗，此操作将重置设置面板中的所有配置项</span
+                  >
+                  <span class="options" @click.stop="handleResetConfig">确认</span>
+                </div>
+              </Transition>
+              <div class="set-item">
+                <span class="set-label">清除所有数据</span>
+                <div class="set-options">
+                  <span
+                    v-if="!showClearAllConfirm"
+                    class="options reset-btn"
+                    @click="
+                      showClearAllConfirm = true;
+                      scrollToClearAllWarn();
+                      showClearAllWarning();
+                    "
+                  >
+                    确认
+                  </span>
+                </div>
+              </div>
+              <Transition name="fade-up">
+                <div
+                  v-if="showClearAllConfirm"
+                  ref="clearAllWarnRef"
+                  class="set-warn"
+                  @click="showClearAllConfirm = false"
+                >
+                  <span class="warn-text"
+                    >你指的是要清除所有数据吗，此操作将清空全部本地存储、缓存并注销 Service
+                    Worker，且无法恢复</span
+                  >
+                  <span class="options" @click.stop="handleClearAllData">确认</span>
+                </div>
+              </Transition>
             </div>
           </Transition>
         </div>
@@ -1692,6 +1776,8 @@ import { storeToRefs } from "pinia";
 import { mainStore, DEFAULT_FONT_SIZE } from "@/store";
 import { useConfigIO } from "@/utils/useConfigIO.mjs";
 import { useIsMobileLayout } from "@/utils/layout.js";
+import { safeStorage } from "@/utils/safeStorage.mjs";
+import { markStorageReset, RESET_MODE_ALL, RESET_MODE_CONFIG } from "@/utils/storageReset.mjs";
 
 const store = mainStore();
 const { theme } = useData();
@@ -1751,11 +1837,13 @@ const {
   scheduledThemeEnabled,
   scheduledLightTime,
   scheduledDarkTime,
-  pwaCacheEnabled,
+  localSearchMode,
   readingHistoryLimit,
   readingProgressEnabled,
   hoverLineEnabled,
   imageWebpEnabled,
+  traditionalChineseEnabled,
+  relatedPostEnabled,
   weatherProvider,
   weatherLocationMode,
   weatherManualCity,
@@ -1772,7 +1860,7 @@ const {
   branchBuildTime,
 } = storeToRefs(store);
 
-// PWA 缓存增强相关
+// 清除 PWA 运行时缓存
 const pwaCacheClearing = ref(false);
 const clearPwaCache = async () => {
   if (typeof $message === "undefined" || pwaCacheClearing.value) return;
@@ -1783,11 +1871,17 @@ const clearPwaCache = async () => {
     const runtimeCaches = [
       "api-cache",
       "html-cache",
+      "json-cache",
+      "font-cache",
+      "css-cache",
+      "third-party-css-cache",
+      "image-cache",
+      "js-cache",
+      "third-party-js-cache",
+      // 兼容旧版本缓存名
       "page-cache",
       "post-cache",
       "static-assets-cache",
-      "image-cache",
-      "js-cache",
     ];
     let cleared = 0;
     for (const name of cacheNames) {
@@ -1796,10 +1890,14 @@ const clearPwaCache = async () => {
         cleared++;
       }
     }
-    $message.success(`已清除 ${cleared} 个运行时缓存`, { duration: 2000 });
+    if (typeof $message !== "undefined") {
+      $message.success(`已清除 ${cleared} 个运行时缓存`, { duration: 2000 });
+    }
   } catch (e) {
     console.error("Clear PWA cache failed:", e);
-    $message.error("清除缓存失败", { duration: 2000 });
+    if (typeof $message !== "undefined") {
+      $message.error("清除缓存失败", { duration: 2000 });
+    }
   } finally {
     pwaCacheClearing.value = false;
   }
@@ -1903,23 +2001,127 @@ const islandSettingsExpanded = ref(false);
 const musicPlayerExpanded = ref(false);
 // 小组件合并菜单展开状态
 const widgetsSectionExpanded = ref(false);
+// 设置项统一反馈
+const showSettingSuccess = (text) => {
+  if (typeof $message !== "undefined") {
+    $message.success(text);
+  }
+};
+
+const setPlayerShow = (enabled) => {
+  playerShow.value = enabled;
+  showSettingSuccess(`音乐播放器已${enabled ? "开启" : "关闭"}`);
+};
+
+const setIslandStyle = (style) => {
+  islandStyle.value = style;
+  showSettingSuccess(`音乐播放器样式已切换为${style === "standard" ? "标准" : "拓展"}`);
+};
+
+const setPlayerAutoPlay = (enabled) => {
+  playerAutoPlay.value = enabled;
+  showSettingSuccess(`进入站点自动播放音乐已${enabled ? "开启" : "关闭"}`);
+};
+
+const setPlayerPlayMode = (mode) => {
+  playerPlayMode.value = mode;
+  const labels = { list: "顺序", shuffle: "随机", single: "单曲循环" };
+  showSettingSuccess(`播放模式已切换为${labels[mode]}`);
+};
+
+const setPlayerMusicSource = (source) => {
+  playerMusicSource.value = source;
+  showSettingSuccess(`歌单来源已切换为${source === "preset" ? "泠の预设" : "自定义"}`);
+};
+
+const setIslandPlayerSupport = (enabled) => {
+  islandPlayerSupport.value = enabled;
+  showSettingSuccess(`超级岛支持已${enabled ? "开启" : "关闭"}`);
+};
+
+const setReadingProgressEnabled = (enabled) => {
+  readingProgressEnabled.value = enabled;
+  showSettingSuccess(`顶部阅读进度条已${enabled ? "开启" : "关闭"}`);
+};
+
+const setBackgroundBlur = (enabled) => {
+  backgroundBlur.value = enabled;
+  showSettingSuccess(`背景模糊已${enabled ? "开启" : "关闭"}`);
+};
+
+const setWeatherWidgetEnabled = (enabled) => {
+  weatherWidgetEnabled.value = enabled;
+  showSettingSuccess(`天气组件已${enabled ? "开启" : "关闭"}`);
+};
+
+const setHelloGithubWidgetEnabled = (enabled) => {
+  helloGithubWidgetEnabled.value = enabled;
+  showSettingSuccess(`HelloGithub热榜已${enabled ? "开启" : "关闭"}`);
+};
+
+const setTagsWidgetEnabled = (enabled) => {
+  tagsWidgetEnabled.value = enabled;
+  showSettingSuccess(`标签列表已${enabled ? "开启" : "关闭"}`);
+};
+
+const setLocalSearchMode = (mode) => {
+  localSearchMode.value = mode;
+  const labels = { off: "云端", on: "自动", always: "仅本地" };
+  showSettingSuccess(`搜索数据来源已切换为${labels[mode]}`);
+};
+
+const setReadingHistoryLimit = (limit) => {
+  readingHistoryLimit.value = limit;
+  showSettingSuccess(`阅读历史条目上限已切换为${limit === 0 ? "无限" : limit}`);
+};
+
+const setImageWebpEnabled = (enabled) => {
+  imageWebpEnabled.value = enabled;
+  showSettingSuccess(`WebP 自动转换已${enabled ? "开启" : "关闭"}`);
+};
+
+const setTraditionalChineseEnabled = (enabled) => {
+  traditionalChineseEnabled.value = enabled;
+  showSettingSuccess(`页面语言已切换为${enabled ? "繁體中文" : "简体中文"}`);
+};
+
+const setRelatedPostEnabled = (enabled) => {
+  relatedPostEnabled.value = enabled;
+  showSettingSuccess(`相关文章推荐已${enabled ? "开启" : "关闭"}`);
+};
 // 移动端小组件面板：关闭时同步收起已打开的浮层
 const setMobileWidgetsEnabled = (enabled) => {
   mobileWidgetsEnabled.value = enabled;
   if (!enabled && store.mobileWidgetsShow) {
     store.changeShowStatus("mobileWidgetsShow");
   }
+  showSettingSuccess(`移动端小组件面板已${enabled ? "开启" : "关闭"}`);
 };
 // 自定义歌单 ID 临时输入值
 const playerCustomIdsInput = ref(playerCustomIds.value);
+const normalizeCustomIds = (value) => {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  const ids = raw.split(",").map((item) => item.trim());
+  return ids.every((id) => /^\d+$/.test(id)) ? ids.join(",") : null;
+};
 const confirmCustomIds = () => {
-  playerCustomIds.value = playerCustomIdsInput.value;
+  const nextIds = normalizeCustomIds(playerCustomIdsInput.value);
+  if (nextIds === null) {
+    if (typeof $message !== "undefined") {
+      $message.error("歌单 ID 只能是数字，多个 ID 请用逗号分隔");
+    }
+    return;
+  }
+  playerCustomIds.value = nextIds;
   if (typeof $message !== "undefined") {
     $message.success("歌单 ID 已更新");
   }
 };
 // 展开所有设置分组（开发模式启用时默认开启；手动关闭仅本会话有效，不写入 index.js）
 const aboutWebsiteExpanded = ref(false);
+// 「还原」合并菜单展开状态（收拢恢复默认配置 / 清除所有数据）
+const restoreSectionExpanded = ref(false);
 // 开发模式选项里「版本信息」合并菜单展开状态
 const versionFieldsExpanded = ref(false);
 const expandAllGroups = ref(store.devMode === 2);
@@ -1935,6 +2137,7 @@ const applyExpandAllGroups = () => {
   aboutWebsiteExpanded.value = true;
   branchStrategyExpanded.value = true;
   beautifyExpanded.value = true;
+  restoreSectionExpanded.value = true;
 };
 const applyCollapseAllGroups = () => {
   themeColorExpanded.value = false;
@@ -1948,6 +2151,7 @@ const applyCollapseAllGroups = () => {
   aboutWebsiteExpanded.value = false;
   branchStrategyExpanded.value = false;
   beautifyExpanded.value = false;
+  restoreSectionExpanded.value = false;
 };
 const handleExpandAllGroups = () => {
   expandAllGroups.value = true;
@@ -1959,9 +2163,9 @@ const handleCollapseAllGroups = () => {
 };
 
 // 停用所有开发中的功能：开启=一键关闭该分组全部选项；关闭=恢复默认设置
-const devFeaturesDisabled = computed(() => !pwaCacheEnabled.value && !imageWebpEnabled.value);
+// （PWA 缓存增强开关已移除，该组剩余可开关项只有 WebP 自动转换）
+const devFeaturesDisabled = computed(() => !imageWebpEnabled.value);
 const disableAllDevFeatures = () => {
-  pwaCacheEnabled.value = false;
   imageWebpEnabled.value = false;
   if (typeof $message !== "undefined") {
     $message.success("已停用所有开发中的功能");
@@ -1969,7 +2173,6 @@ const disableAllDevFeatures = () => {
 };
 const restoreDefaultDevFeatures = () => {
   // 恢复 store/index.js 中的默认值
-  pwaCacheEnabled.value = true;
   readingHistoryLimit.value = 100;
   imageWebpEnabled.value = false;
   if (typeof $message !== "undefined") {
@@ -1995,7 +2198,6 @@ const themeColorList = [
 const fontSizeEditing = ref(false);
 const fontSizeWarnVisible = ref(false);
 const removeAnimationsWarnVisible = ref(false);
-const advancedSettingsExpanded = ref(false);
 
 // 开发模式入口方法
 // 10 秒内点击 10 次「更多字体」按钮展示开发模式入口（入口显示在分支策略合并菜单内）
@@ -2106,8 +2308,13 @@ const confirmFontSizeEdit = () => {
   fontSizeEditing.value = false;
   store.fontSizePending = false;
   if (typeof $message !== "undefined") {
+    // $message 的 html 模式走 v-html，fontSize 必须转义后再拼接
+    const sizeText = String(fontSize.value).replace(
+      /[&<>"']/g,
+      (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+    );
     $message.success(
-      `全站字体大小已修改为 <span style="color: var(--main-color-blue)">${fontSize.value}</span>`,
+      `全站字体大小已修改为 <span style="color: var(--main-color-blue)">${sizeText}</span>`,
       { html: true },
     );
   }
@@ -2126,7 +2333,9 @@ const saveStoreDefaults = async (data) => {
     const json = await res.json();
     if (!json.ok) {
       console.error("Save failed:", json.error);
-      $message.warning(`保存失败：${json.error || "格式不合法"}`);
+      if (typeof $message !== "undefined") {
+        $message.warning(`保存失败：${json.error || "格式不合法"}`);
+      }
       return false;
     }
     return true;
@@ -2142,7 +2351,6 @@ const saveStoreDefaults = async (data) => {
 // 切换天气定位方式
 const switchLocationMode = (mode, label) => {
   weatherLocationMode.value = mode;
-  window.dispatchEvent(new Event("weather-refresh"));
   if (typeof $message !== "undefined") {
     $message.success(`天气定位方式已切换为 ${label}`);
   }
@@ -2151,7 +2359,6 @@ const switchLocationMode = (mode, label) => {
 // 切换天气数据提供商
 const switchWeatherProvider = (provider) => {
   weatherProvider.value = provider;
-  window.dispatchEvent(new Event("weather-refresh"));
   if (typeof $message !== "undefined") {
     $message.success("已切换天气数据源");
   }
@@ -2180,6 +2387,7 @@ const autoFillBranchBuildTime = () => {
   const now = new Date();
   const pad = (n) => String(n).padStart(2, "0");
   branchBuildTime.value = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  showSettingSuccess("构建时间已填入当前时间");
 };
 
 // 保存版本信息（站点版本 / 日期 / 内部版本 / 构建时间，一次写入）
@@ -2218,51 +2426,98 @@ const randomizePersistVersion = async () => {
   }
 };
 
+// 浏览器数据清理。各项独立兜底：任一 API 权限错误/不支持都不得阻断其它清理。
+const unregisterServiceWorkers = async () => {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+  try {
+    const registrations = (await navigator.serviceWorker.getRegistrations()) || [];
+    await Promise.allSettled(registrations.map((registration) => registration.unregister()));
+  } catch (error) {
+    console.warn("Service Worker 注销失败：", error);
+  }
+};
+
+const clearCacheStorage = async () => {
+  if (typeof window === "undefined" || !("caches" in window)) return;
+  try {
+    const names = (await caches.keys()) || [];
+    await Promise.allSettled(names.map((name) => caches.delete(name)));
+  } catch (error) {
+    console.warn("Cache Storage 清理失败：", error);
+  }
+};
+
+// databases() 并非标准 API（Safari 等不支持枚举），因此除枚举结果外，
+// 还要删除本项目依赖可能创建的固定库名，避免“不支持枚举 = 整个 IDB 不清理”
+const KNOWN_INDEXED_DB_NAMES = ["workbox-expiration", "workbox-background-sync", "keyval-store"];
+const deleteIndexedDb = (name) =>
+  new Promise((resolve) => {
+    try {
+      const request = indexedDB.deleteDatabase(name);
+      // blocked 时旧连接仍占着库；不无限等待，但要让调用方知道未确认删除
+      request.onsuccess = () => resolve(true);
+      request.onerror = () => resolve(false);
+      request.onblocked = () => resolve(false);
+    } catch {
+      resolve(false);
+    }
+  });
+
+const clearIndexedDb = async () => {
+  if (typeof indexedDB === "undefined") return;
+  const names = new Set(KNOWN_INDEXED_DB_NAMES);
+  if (typeof indexedDB.databases === "function") {
+    try {
+      const dbs = (await indexedDB.databases()) || [];
+      dbs.filter((db) => db && db.name).forEach((db) => names.add(db.name));
+    } catch (error) {
+      // 枚举失败（权限或实现差异）时继续删除固定库名，不阻断其余清理
+      console.warn("IndexedDB 枚举失败：", error);
+    }
+  }
+  await Promise.allSettled([...names].map(deleteIndexedDb));
+};
+
+const clearBrowserData = async () => {
+  // 先注销 SW，避免清理 Cache/IDB 后又被运行中的 worker 重新写入
+  await unregisterServiceWorkers();
+  await Promise.allSettled([clearCacheStorage(), clearIndexedDb()]);
+};
+
+// 清空 Web Storage 后进入跨刷新写保护，防止 reload 未提交前被订阅写回
+const clearWebStorageAndReload = (mode) => {
+  safeStorage.clear();
+  try {
+    sessionStorage.clear();
+  } catch {
+    // Safari 隐私模式等环境的 sessionStorage.clear() 可能抛异常
+  }
+  markStorageReset(mode);
+  window.location.reload();
+};
+
 // 清除数据但保留开发模式选项
 const handleClearDataKeepDevMode = async () => {
   if (typeof $message !== "undefined") {
     $message.warning("数据已清除，页面即将刷新");
   }
   const dev = store.devMode;
-  // 站点版本/构建信息是构建期常量（不在 PERSIST_PATHS），无需保存/恢复
-  const savedVersion = localStorage.getItem("siteDataVersion");
+  const savedVersion = safeStorage.getItem("siteDataVersion");
   await saveStoreDefaults({
     DEFAULT_DEV_MODE: dev,
     bumpVersion: true,
   });
+  await clearBrowserData();
 
-  // 清除 localStorage 和 sessionStorage
-  localStorage.clear();
-  sessionStorage.clear();
-
-  // 注销所有 Service Worker
-  if ("serviceWorker" in navigator) {
-    const registrations = await navigator.serviceWorker.getRegistrations();
-    for (const reg of registrations) {
-      await reg.unregister();
-    }
+  safeStorage.clear();
+  try {
+    sessionStorage.clear();
+  } catch {
+    // 存储不可用时跳过
   }
-
-  // 清除所有 Cache API 缓存
-  if ("caches" in window) {
-    const names = await caches.keys();
-    for (const name of names) {
-      await caches.delete(name);
-    }
-  }
-
-  // 清除所有 IndexedDB
-  if ("indexedDB" in window) {
-    const databases = await indexedDB.databases();
-    for (const db of databases) {
-      if (db.name) {
-        indexedDB.deleteDatabase(db.name);
-      }
-    }
-  }
-
   // 恢复版本标记（siteData 无需恢复，版本常量直取构建值）
-  if (savedVersion) localStorage.setItem("siteDataVersion", savedVersion);
+  if (savedVersion) safeStorage.setItem("siteDataVersion", savedVersion);
+  markStorageReset(RESET_MODE_ALL);
   window.location.reload();
 };
 
@@ -2274,45 +2529,15 @@ const scrollToResetWarn = () => {
     resetWarnRef.value?.scrollIntoView({ behavior: "smooth", block: "center" });
   });
 };
-const handleResetConfig = async () => {
+const handleResetConfig = () => {
   showResetConfirm.value = false;
   if (typeof $message !== "undefined") {
     $message.warning("配置已恢复默认，页面即将刷新");
   }
-  const dev = store.devMode;
-  // 站点版本/构建信息是构建期常量（不在 PERSIST_PATHS），无需保存/恢复
-  const savedVersion = localStorage.getItem("siteDataVersion");
-  await saveStoreDefaults({
-    DEFAULT_DEV_MODE: dev,
-    bumpVersion: true,
-  });
-  // 清空 localStorage 和 sessionStorage
-  localStorage.clear();
-  sessionStorage.clear();
-  // 注销所有 Service Worker
-  if ("serviceWorker" in navigator) {
-    const registrations = await navigator.serviceWorker.getRegistrations();
-    for (const reg of registrations) {
-      await reg.unregister();
-    }
-  }
-  // 清除所有 Cache API 缓存
-  if ("caches" in window) {
-    const names = await caches.keys();
-    for (const name of names) {
-      await caches.delete(name);
-    }
-  }
-  // 清除所有 IndexedDB
-  if ("indexedDB" in window) {
-    const databases = await indexedDB.databases();
-    for (const db of databases) {
-      if (db.name) {
-        indexedDB.deleteDatabase(db.name);
-      }
-    }
-  }
-  if (savedVersion) localStorage.setItem("siteDataVersion", savedVersion);
+  // 仅重置设置面板：清除持久化配置键 siteData（承载全部 PERSIST_PATHS），
+  // 不触碰其它本地存储、Service Worker、缓存与 IndexedDB
+  safeStorage.removeItem("siteData");
+  markStorageReset(RESET_MODE_CONFIG);
   window.location.reload();
 };
 
@@ -2321,6 +2546,31 @@ const showResetWarning = () => {
   if (typeof $message !== "undefined") {
     $message.warning("即将恢复默认配置，请再次确认");
   }
+};
+
+// 清除所有数据（比恢复默认配置更彻底：连同 Service Worker、Cache、IndexedDB 一并清除）
+const showClearAllConfirm = ref(false);
+const clearAllWarnRef = ref(null);
+const scrollToClearAllWarn = () => {
+  nextTick(() => {
+    clearAllWarnRef.value?.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+};
+const showClearAllWarning = () => {
+  if (typeof $message !== "undefined") {
+    $message.warning("即将清除所有数据，请再次确认");
+  }
+};
+const handleClearAllData = async () => {
+  showClearAllConfirm.value = false;
+
+  // 先完成所有异步清理；Storage 的清空与刷新之间由跨刷新写保护挡住 Pinia 写回
+  await clearBrowserData();
+
+  if (typeof $message !== "undefined") {
+    $message.warning("数据已清除，页面即将刷新");
+  }
+  clearWebStorageAndReload(RESET_MODE_ALL);
 };
 
 // 设置首页Banner高度
@@ -2760,6 +3010,7 @@ watch(
       themeColorExpanded.value = false;
       musicPlayerExpanded.value = false;
       widgetsSectionExpanded.value = false;
+      restoreSectionExpanded.value = false;
       playerCustomIdsInput.value = playerCustomIds.value;
       closeDevModeConfirmVisible.value = false;
       // 重置开发模式入口状态
@@ -2786,6 +3037,7 @@ watch(
     if (!val) {
       showResetConfirm.value = false;
       importConfirmVisible.value = false;
+      showClearAllConfirm.value = false;
       // 关闭设置面板时，如果字体大小被修改过，恢复默认
       if (fontSizeEditing.value) {
         resetFontSize();

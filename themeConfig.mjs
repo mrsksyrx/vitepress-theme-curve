@@ -106,7 +106,7 @@ export const themeConfig = {
           { text: "近期文章", link: "/" },
           { text: "全部分类", link: "/pages/categories" },
           { text: "全部标签", link: "/pages/tags" },
-          { text: "文章归档", link: "/pages/archives", newTab: true },
+          { text: "文章归档", link: "/pages/archives" },
         ],
       },
       {
@@ -122,7 +122,7 @@ export const themeConfig = {
         text: "页面",
         items: [
           { text: "畅所欲言", link: "/pages/hide/message" },
-          { text: "关于泠泠", link: "/pages/hide/ww-aboutme-sgexilqlsc" },
+          { text: "关于泠泠", link: "/posts/aboutme-pages" },
           { text: "隐私政策", link: "/pages/privacy" },
           { text: "版权协议", link: "/pages/cc" },
           // { text: "TO DO", link: "/pages/todo" },
@@ -146,6 +146,8 @@ export const themeConfig = {
     type: "twikoo",
     twikoo: {
       js: "https://cdn.jsdelivr.net/npm/twikoo@1.6.42/dist/twikoo.all.min.js",
+      // jsDelivr 偶发不可用时自动回退到 npmmirror
+      jsFallback: ["https://registry.npmmirror.com/twikoo/1.6.42/files/dist/twikoo.all.min.js"],
       envId: "https://twikoo.20091010.xyz",
       region: "",
       lang: "zh-CN",
@@ -181,6 +183,12 @@ export const themeConfig = {
 
   // ===== 功能开关 =====
   rewardData: { enable: false },
+  // 「编辑此页」（文章底部链到 GitHub 源文件，方便提 PR 修错字）
+  editLink: {
+    enable: true,
+    repo: "https://github.com/mrsksyrx/vitepress-theme-curve",
+    branch: "selfuse",
+  },
   music: {
     enable: true,
     url: "https://meting.20091010.xyz/api/meting",

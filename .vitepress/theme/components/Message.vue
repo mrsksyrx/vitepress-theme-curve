@@ -203,14 +203,17 @@
   </Teleport>
 </template>
 
+<script>
+// 模块级自增序号：同一毫秒内多条消息也能生成唯一 key
+let msgKeyCounter = 0;
+</script>
+
 <script setup>
+// 上方普通 <script> 块的模块级声明合并后先于 import，import/first 会误报，故禁用
+/* eslint-disable import/first */
 import { mainStore } from "@/store";
-import { useIsMobileLayout } from "@/utils/layout.js";
 
 const store = mainStore();
-
-// 根据页面布局决定默认消息样式
-const isMobileLayout = useIsMobileLayout();
 
 const useCardStyle = computed(() => {
   return store.messageStyle === "card";
@@ -270,11 +273,6 @@ const bottomMessageType = computed(() => {
   if (islandMessages.value.length === 0) return "info";
   return islandMessages.value[0].type;
 });
-const bottomMessageKey = computed(() => {
-  if (islandMessages.value.length === 0) return 0;
-  progressUpdateKey.value; // 触发重新计算
-  return islandMessages.value[0].key;
-});
 const bottomMessageDuration = computed(() => {
   if (islandMessages.value.length === 0) return 0;
   return islandMessages.value[0].duration;
@@ -328,7 +326,8 @@ const showMessage = (text, type = "info", options = {}, func = null) => {
     // 清除待执行的隐藏超时，防止新消息到达时容器被错误隐藏
     clearTimeout(islandWrapperHideTimeout.value);
 
-    const newKey = Date.now();
+    // 模块级自增序号做 key，避免同一毫秒多条消息覆盖 TransitionGroup 和超时记录
+    const newKey = ++msgKeyCounter;
     islandMessages.value.push({
       key: newKey,
       type,
@@ -471,7 +470,7 @@ onUnmounted(() => {
 <style lang="scss" scoped>
 .message-wrapper {
   position: fixed;
-  z-index: 3000;
+  z-index: var(--z-message);
   display: inline-flex;
   flex-direction: column;
   align-items: flex-start;
@@ -560,7 +559,7 @@ onUnmounted(() => {
   width: 100%;
   width: 100vw;
   background-color: var(--main-color);
-  z-index: 3000;
+  z-index: var(--z-message);
   transition: opacity var(--press-out) var(--press-ease);
   .message-content {
     display: flex;
@@ -1006,7 +1005,7 @@ onUnmounted(() => {
   top: 16px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 3000;
+  z-index: var(--z-message);
   display: flex;
   flex-direction: column;
   align-items: center;

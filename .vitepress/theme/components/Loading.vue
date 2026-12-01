@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body">
-    <Transition name="fade" mode="out-in">
-      <div v-if="loadingStatus" class="loading" @click="loadingStatus = false">
+    <Transition name="loading-curtain" mode="out-in" @after-enter="finishCurtainEntry">
+      <div v-if="showCurtain" class="loading" @click="dismissLoading">
         <img :src="theme.siteMeta.logo" class="logo" alt="loading-logo" />
         <div class="progress-bar">
           <div class="progress-fill" />
@@ -15,10 +15,50 @@
 <script setup>
 import { storeToRefs } from "pinia";
 import { mainStore } from "@/store";
+import { resolveLoadingCover } from "@/utils/initTools.mjs";
 
 const store = mainStore();
 const { theme } = useData();
 const { loadingStatus } = storeToRefs(store);
+
+// 站内跳转统一走幕布：从右侧推入盖住旧页面，换页后向左推出露出新页面
+const showCurtain = ref(loadingStatus.value);
+const isCurtainEntering = ref(false);
+const pendingCurtainExit = ref(false);
+
+// 幕布盖满之前不换页，所以进入动画结束才是安全换页点
+const syncCurtain = (loading) => {
+  if (loading) {
+    pendingCurtainExit.value = false;
+    if (!showCurtain.value) {
+      isCurtainEntering.value = true;
+      showCurtain.value = true;
+    } else if (!isCurtainEntering.value) {
+      // 幕布已经在位：连续跳转时直接放行
+      resolveLoadingCover();
+    }
+    return;
+  }
+
+  if (isCurtainEntering.value) {
+    pendingCurtainExit.value = true;
+  } else {
+    showCurtain.value = false;
+  }
+};
+
+const finishCurtainEntry = () => {
+  isCurtainEntering.value = false;
+  resolveLoadingCover();
+  if (!loadingStatus.value || pendingCurtainExit.value) {
+    pendingCurtainExit.value = false;
+    showCurtain.value = false;
+  }
+};
+
+const dismissLoading = () => {
+  store.loadingStatus = false;
+};
 
 // 显示提示
 const showTip = ref(false);
@@ -28,13 +68,14 @@ const showTimeOut = ref(null);
 watch(
   () => loadingStatus.value,
   (val) => {
+    syncCurtain(val);
+    clearTimeout(showTimeOut.value);
     if (val) {
       showTimeOut.value = setTimeout(() => {
         showTip.value = true;
       }, 3000);
     } else {
       showTip.value = false;
-      clearTimeout(showTimeOut.value);
     }
   },
 );
@@ -47,16 +88,18 @@ onBeforeUnmount(() => {
 <style lang="scss" scoped>
 .loading {
   position: fixed;
-  top: 0;
-  left: 0;
+  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   background-color: var(--main-card-background);
-  z-index: 9999;
+  // 低于播放器，避免切页加载时把播放器盖住
+  z-index: var(--z-loading);
+  overflow: hidden;
+  will-change: transform;
   .logo {
     width: 100px;
     height: 100px;
@@ -105,5 +148,19 @@ onBeforeUnmount(() => {
   100% {
     width: 100%;
   }
+}
+
+// 站内跳转的幕布：从右侧推入盖住旧页面，换页后向左推出露出新页面
+.loading-curtain-enter-active,
+.loading-curtain-leave-active {
+  transition: transform 0.7s cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+.loading-curtain-enter-from {
+  transform: translateX(100%);
+}
+
+.loading-curtain-leave-to {
+  transform: translateX(-100%);
 }
 </style>

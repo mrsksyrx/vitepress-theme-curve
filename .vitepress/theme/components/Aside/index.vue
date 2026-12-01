@@ -3,18 +3,11 @@
     <Hello v-if="theme.aside.hello.enable" class="weidgets" />
     <div class="sticky">
       <Toc v-if="theme.aside.toc.enable && showToc" class="weidgets" />
-      <Weather
-        v-if="theme.aside.weather.enable && store.weatherWidgetEnabled"
-        class="weidgets"
-        @fetch-error="onWeatherError"
-      />
+      <Weather v-if="theme.aside.weather.enable && store.weatherWidgetEnabled" class="weidgets" />
       <Countdown v-if="theme.aside.countDown.enable" class="weidgets" />
       <Timing v-if="theme.aside.timing.enable" class="weidgets" />
       <!-- HelloGithub 热榜 -->
-      <HelloGithubHot
-        v-if="theme.aside.HelloGithub.enable && store.helloGithubWidgetEnabled && showHot"
-        @fetch-error="onHotError"
-      />
+      <HelloGithubHot v-if="theme.aside.HelloGithub.enable && store.helloGithubWidgetEnabled" />
       <Tags v-if="theme.aside.tags.enable && store.tagsWidgetEnabled" class="weidgets" />
       <SiteData v-if="theme.aside.siteData.enable" class="weidgets" />
     </div>
@@ -25,26 +18,13 @@
 import { mainStore } from "@/store";
 const { theme } = useData();
 const store = mainStore();
-const props = defineProps({
+defineProps({
   // 显示目录
   showToc: {
     type: Boolean,
     default: false,
   },
 });
-
-// 新增：热榜组件的显示开关
-const showHot = ref(true);
-// 天气组件获取失败时关闭小组件
-function onWeatherError(err) {
-  console.error("天气组件获取失败：", err);
-  store.weatherWidgetEnabled = false;
-}
-
-function onHotError(err) {
-  console.error("HelloGithub 热榜获取失败：", err);
-  showHot.value = false;
-}
 </script>
 
 <style lang="scss" scoped>

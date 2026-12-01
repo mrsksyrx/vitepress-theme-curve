@@ -39,6 +39,20 @@
   --press-in: 80ms;
   --press-out: 160ms;
   --press-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  // 底部播放器与同排浮动控制按钮共用的统一高度和底部间距
+  --player-pill-height: 44px;
+  --player-pill-bottom: 16px;
+  --player-pill-gap: 10px;
+  // 目录按钮与播放器的磨砂效果，受“背景模糊”开关控制
+  --frosted-blur: 12px;
+  --frosted-card-background: color-mix(in srgb, var(--main-card-background) 88%, transparent);
+  // 全局浮层层级（低 → 高）：nav 1000 → loading 9000 → player/普通弹窗 →
+  // elevated（分享/侧边栏）→ message
+  // 加载遮罩低于播放器：切页时音乐播放器保持可见
+  --z-loading: 9000;
+  --z-player: 10000;
+  --z-elevated: 11000;
+  --z-message: 12000;
   --main-font-family:
     -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell,
     "Helvetica Neue", sans-serif;
@@ -1484,6 +1498,11 @@ html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
 
+  // Lenis 挂载后会给自己所在的 html 加 .lenis 类；CSS 平滑滚动与它同时生效会互相拉扯
+  &.lenis {
+    scroll-behavior: auto;
+  }
+
   // 特殊情况
   &.dark {
     // 代码高亮
@@ -1504,11 +1523,16 @@ html {
   }
 }
 
-// 无 JS 时隐藏依赖交互和客户端数据的区域，避免 SSR 占位内容误导用户
+// 无 JS 时保留已静态生成的文章内容，隐藏仅供交互使用的控件
 html:not(.js-enabled) {
   .main-header,
   .main-aside,
   .left-menu {
+    display: none !important;
+  }
+
+  // 分页页码是真实链接可直接点，只有快速跳转输入框依赖 JS
+  .pagination .fast-jump {
     display: none !important;
   }
 
@@ -1755,7 +1779,7 @@ a {
   background: var(--cursor-bg-color, #e8558e); // 默认值为粉色
   border-radius: 25px;
   opacity: 0.25;
-  z-index: 10086;
+  z-index: var(--z-message);
   pointer-events: none;
   transition: 0.2s ease-in-out;
   transition-property: background, opacity, transform;
@@ -1948,5 +1972,14 @@ html.force-pc {
   }
   .settings .set-btn {
     display: none !important;
+  }
+}
+
+// 支持 corner-shape 的浏览器把卡片切成 squircle，其余保持 16px 圆角
+@supports (corner-shape: squircle) {
+  .s-card,
+  .tk-avatar-img {
+    border-radius: 32px;
+    corner-shape: squircle;
   }
 }

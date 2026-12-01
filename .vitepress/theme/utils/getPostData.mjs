@@ -1,7 +1,12 @@
 import { globby } from "globby";
 import matter from "gray-matter";
 import fs from "fs-extra";
-import { toLocalDayTimestamp, toUTCMidnightTimestamp, toDateString } from "./dateAnchor.mjs";
+import {
+  toLocalDayTimestamp,
+  toLocalDateStringFromTimestamp,
+  toUTCMidnightTimestamp,
+  toDateString,
+} from "./dateAnchor.mjs";
 import { normalizeList } from "./normalizeList.mjs";
 
 // 重新导出，保持既有引用（如 `.dsh_baseline` 探针、外部脚本）不失效。
@@ -52,7 +57,7 @@ const calcReadTime = (wordCount) => {
  * 获取 posts 目录下所有 Markdown 文件的路径
  * @returns {Promise<string[]>} - 文件路径数组
  */
-const getPostMDFilePaths = async () => {
+export const getPostMDFilePaths = async () => {
   try {
     // 获取所有 md 文件路径
     let paths = await globby(["**.md"], {
@@ -131,7 +136,7 @@ export const getAllPosts = async () => {
           const { birthtimeMs, mtimeMs } = stat;
           // 解析 front matter
           const { data, content: markdownBody } = matter(content);
-          const { title, date, categories, description, tags, top, cover } = data;
+          const { title, date, categories, description, tags, top, cover, hideHome } = data;
           // 统计字数和阅读时间
           const wordCount = countWords(markdownBody);
           const readTime = calcReadTime(wordCount);
@@ -142,7 +147,9 @@ export const getAllPosts = async () => {
           const parsedDate = date ? toUTCMidnightTimestamp(date) : NaN;
           const dateValue = Number.isNaN(parsedDate) ? birthtimeMs : parsedDate;
           // date 缺失或解析失败时统一从 dateValue 取日历日，保证 dateYMD 与 date 一致
-          const dateYMD = toDateString(Number.isNaN(parsedDate) ? new Date(birthtimeMs) : date);
+          const dateYMD = Number.isNaN(parsedDate)
+            ? toLocalDateStringFromTimestamp(birthtimeMs)
+            : toDateString(date);
           if (date && Number.isNaN(parsedDate)) {
             console.warn(
               `文章 '${item}' 的 date 无法解析（${JSON.stringify(date)}），已回退到文件创建时间`,
@@ -176,6 +183,7 @@ export const getAllPosts = async () => {
             regularPath: `/${item.replace(/\.md$/, "")}`,
             top,
             cover,
+            hideHome: hideHome === true,
             wordCount,
             readTime,
           };

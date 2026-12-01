@@ -142,6 +142,45 @@
     flex-direction: column;
     align-items: center;
     color: var(--main-font-color);
+
+    &.align-left {
+      align-items: flex-start;
+
+      .post-img {
+        margin-right: auto;
+        margin-left: 0;
+      }
+
+      .post-img-tip {
+        justify-content: flex-start;
+      }
+    }
+
+    &.align-right {
+      align-items: flex-end;
+
+      .post-img {
+        margin-right: 0;
+        margin-left: auto;
+      }
+
+      .post-img-tip {
+        justify-content: flex-end;
+      }
+    }
+
+    &.align-center {
+      align-items: center;
+
+      .post-img {
+        margin-right: auto;
+        margin-left: auto;
+      }
+
+      .post-img-tip {
+        justify-content: center;
+      }
+    }
     .post-img {
       width: auto;
       max-height: 450px;
@@ -154,6 +193,58 @@
         filter 0.3s;
       &:hover {
         filter: blur(0) brightness(0.8);
+      }
+
+      &.avatar,
+      &.avatar-sm,
+      &.avatar-lg {
+        max-height: none;
+        object-fit: cover;
+        border-radius: 16px;
+      }
+
+      &.avatar {
+        width: 128px;
+        height: 128px;
+      }
+
+      &.avatar-sm {
+        width: 96px;
+        height: 96px;
+      }
+
+      &.avatar-lg {
+        width: 160px;
+        height: 160px;
+      }
+
+      // 普通图片复用头像的三档宽度，但保留原始宽高比，不做正方形裁切。
+      &.image,
+      &.image-sm,
+      &.image-lg {
+        max-height: none;
+        height: auto;
+        object-fit: contain;
+      }
+
+      &.image {
+        width: 128px;
+      }
+
+      &.image-sm {
+        width: 96px;
+      }
+
+      &.image-lg {
+        width: 160px;
+      }
+
+      // 头像类默认保持正方形裁切；需要保留比例时追加 .no-crop。
+      &.avatar.no-crop,
+      &.avatar-sm.no-crop,
+      &.avatar-lg.no-crop {
+        height: auto;
+        object-fit: contain;
       }
     }
     .post-img-tip {
@@ -170,6 +261,56 @@
     }
     &:hover {
       color: var(--main-font-color);
+    }
+  }
+
+  // 横向图片组
+  .image-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 1.25rem;
+    width: 100%;
+    margin: 1.25rem 0;
+
+    &.align-left {
+      justify-content: flex-start;
+    }
+
+    &.align-right {
+      justify-content: flex-end;
+    }
+
+    &.align-center {
+      justify-content: center;
+    }
+
+    &.nowrap {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-bottom: 0.5rem;
+    }
+
+    > p {
+      display: contents;
+    }
+
+    .img-fancybox {
+      width: auto;
+      min-width: 0;
+      max-width: 100%;
+      flex: 0 1 auto;
+    }
+
+    .post-img {
+      max-height: 320px;
+      margin: 0;
+    }
+
+    .post-img-tip {
+      width: auto;
+      min-width: 100%;
+      margin: 0.65rem 0 0;
     }
   }
   // 代码块
@@ -685,6 +826,116 @@
       }
       &:last-child {
         margin-bottom: 0;
+      }
+    }
+  }
+  // 可展开/收起卡片
+  .collapse-card {
+    --collapse-duration: 280ms;
+    margin: 1.2rem 0;
+    overflow: hidden;
+    border: 1px solid var(--main-card-border);
+    border-radius: 8px;
+    background-color: var(--main-card-second-background);
+    box-shadow: 0 8px 16px -4px var(--main-border-shadow);
+
+    .collapse-card-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 1rem 1.2rem;
+      color: var(--main-font-color);
+      font-weight: 600;
+      cursor: pointer;
+      list-style: none;
+      user-select: none;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--main-color);
+        outline-offset: -2px;
+      }
+    }
+
+    .collapse-card-summary {
+      min-width: 0;
+      overflow-wrap: anywhere;
+
+      > :last-child {
+        margin-bottom: 0;
+      }
+    }
+
+    .collapse-card-arrow {
+      flex: 0 0 auto;
+      width: 8px;
+      height: 8px;
+      border-right: 2px solid var(--main-color);
+      border-bottom: 2px solid var(--main-color);
+      transform: rotate(45deg);
+      transition: transform 0.2s;
+    }
+
+    // Grid 轨道只做 0fr <-> 1fr 过渡，不逐帧改写 height，避免点击时整页回流。
+    .collapse-card-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transform: translateY(-8px);
+      transition:
+        grid-template-rows var(--collapse-duration) cubic-bezier(0.4, 0, 0.2, 1),
+        opacity var(--collapse-duration) ease,
+        transform var(--collapse-duration) ease;
+    }
+
+    .collapse-card-body {
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .collapse-card-inner {
+      margin: 0 1.2rem;
+      padding: 0.85rem 0 1rem;
+      border-top: 1px dashed var(--main-card-border);
+
+      > :first-child {
+        margin-top: 0;
+      }
+
+      > :last-child {
+        margin-bottom: 0;
+      }
+    }
+
+    &[open]:not([data-collapse-state]) .collapse-card-content,
+    &[data-collapse-state="opening"] .collapse-card-content {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    &[data-collapse-state="closing"] .collapse-card-content {
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+
+    &[open]:not([data-collapse-state]) .collapse-card-arrow,
+    &[data-collapse-state="opening"] .collapse-card-arrow {
+      transform: rotate(225deg);
+    }
+
+    &[data-collapse-state="closing"] .collapse-card-arrow {
+      transform: rotate(45deg);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .collapse-card-content {
+        transition-duration: 0.01ms;
       }
     }
   }

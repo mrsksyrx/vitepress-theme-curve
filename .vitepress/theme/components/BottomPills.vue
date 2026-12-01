@@ -1,7 +1,13 @@
 <!-- 底部播放器（拓展样式）：三层堆叠 -->
 <template>
   <Teleport to="body">
-    <div v-if="visible" :class="['pill-stack', { 'pill-hidden': pillStackHidden }]">
+    <div
+      v-if="visible"
+      :class="[
+        'pill-stack',
+        { 'pill-hidden': pillStackHidden, 'is-blurred': store.backgroundBlur },
+      ]"
+    >
       <!-- 第三层（最上）：列表/歌词卡片 -->
       <div class="pill-layer pill-layer-card">
         <Transition name="pill-expand">
@@ -18,10 +24,15 @@
                 >歌词</span
               >
             </div>
-            <div v-show="store.playerPanelTab === 'list'" class="pill-card-list">
+            <div
+              v-show="store.playerPanelTab === 'list'"
+              ref="playlistScrollRef"
+              class="pill-card-list"
+            >
               <div
                 v-for="(song, idx) in allSongs"
                 :key="song.id || idx"
+                :data-song-idx="idx"
                 :class="['pill-card-item', { active: currentSongIdx === idx }]"
                 @click="playSongByIdx(idx)"
               >
@@ -131,13 +142,15 @@
 </template>
 
 <script setup>
-import { storeToRefs } from "pinia";
 import { mainStore } from "@/store";
 
 const store = mainStore();
-const { playerData, playState } = storeToRefs(store);
+const route = useRoute();
+const { theme } = useData();
 
-const visible = computed(() => store.islandStyle === "extended" && store.playerShow);
+const visible = computed(
+  () => store.islandStyle === "extended" && store.playerShow && theme.value.music?.enable === true,
+);
 const pillStackHidden = ref(false);
 const isMobile = ref(typeof window !== "undefined" && window.innerWidth <= 768);
 
@@ -155,20 +168,27 @@ const currentSongIdx = ref(0);
 const pillLyrics = ref([]);
 const pillLyricIdx = ref(-1);
 const lrcScrollRef = ref(null);
+const playlistScrollRef = ref(null);
 const userScrolling = ref(false);
 let followResumeTimer = null;
+let lyricRequestId = 0;
 const hasPlayedOnce = ref(false);
 const prevCover = ref("");
 
-// 胶囊宽度：未播放时基于"Player"文本，播放后取最长歌词并固定
+// 胶囊宽度：未播放时基于"Player"文本。歌词就绪后按当前歌曲最长歌词行定宽（随切歌
+// 平滑变化）；歌词重载的间隙沿用旧宽度，避免暂停后恢复播放、切歌时瞬间缩回默认宽度
+const lyricFitWidth = computed(() => {
+  if (!pillLyrics.value.length) return 0;
+  const maxLen = Math.max(...pillLyrics.value.map((l) => l.text.length));
+  return Math.min(maxLen, 30) * 14 + 32;
+});
+const lastFitWidth = ref(0);
+watch(lyricFitWidth, (width) => {
+  if (width > 0) lastFitWidth.value = width;
+});
 const pillLyricWidth = computed(() => {
   if (!hasPlayedOnce.value) return "Player".length * 14 + 32;
-  if (pillLyrics.value.length) {
-    const maxLen = Math.max(...pillLyrics.value.map((l) => l.text.length));
-    const capped = Math.min(maxLen, 30);
-    return capped * 14 + 32;
-  }
-  return "Player".length * 14 + 32;
+  return lyricFitWidth.value || lastFitWidth.value || "Player".length * 14 + 32;
 });
 
 const pillLyricStyle = computed(() => {
@@ -202,7 +222,7 @@ const parseLrc = (text) => {
   const lines = text.split("\n");
   const result = [];
   const timeMap = new Map();
-  const timeExp = /\[(\d{2,}):(\d{2})(?:\.(\d{2,3}))?\]/g;
+  const timeExp = /\[(\d{1,3}):(\d{2})(?:\.(\d{2,3}))?\]/g;
   for (const line of lines) {
     const matches = [...line.matchAll(timeExp)];
     if (matches.length > 0) {
@@ -224,18 +244,29 @@ const parseLrc = (text) => {
   return result;
 };
 
-// 加载歌词
+// 加载歌词：保留旧歌词直到新歌词就绪，避免恢复播放/切歌瞬间内容闪空；
+// requestId 丢弃过期响应，防止快速切歌后歌词错位
 const loadLyrics = async () => {
+  const requestId = ++lyricRequestId;
   const p = window.$player;
   if (!p) return;
   const song = allSongs.value[currentSongIdx.value];
-  if (!song?.lrc) return;
+  if (!song?.lrc) {
+    // 新歌确实没有歌词时才清空
+    pillLyrics.value = [];
+    pillLyricIdx.value = -1;
+    return;
+  }
   try {
     const res = await fetch(song.lrc);
-    if (res.ok) {
-      pillLyrics.value = parseLrc(await res.text());
+    const text = await res.text();
+    if (res.ok && requestId === lyricRequestId) {
+      pillLyrics.value = parseLrc(text);
     }
-  } catch {}
+  } catch (e) {
+    if (requestId !== lyricRequestId) return;
+    console.warn("歌词加载失败", e);
+  }
 };
 
 // 封面切换：交叉淡入淡出
@@ -313,12 +344,34 @@ const seekToLine = (idx) => {
 // 歌词行高亮变化时跟随滚动
 watch(pillLyricIdx, scrollToActiveLyric, { flush: "post" });
 
-// 展开面板或切换到歌词页时立即定位到当前行
+// 打开列表或切换曲目时，把当前曲目滚动到可视区域中央
+const scrollActiveSongIntoView = (behavior = "smooth") => {
+  if (store.playerFolded || store.playerPanelTab !== "list") return;
+  nextTick(() => {
+    const container = playlistScrollRef.value;
+    const el = container?.querySelector(`[data-song-idx="${currentSongIdx.value}"]`);
+    if (!el) return;
+    // 使用相对滚动容器的矩形差值；offsetTop 的参照元素会随布局层级变化，不能直接拿来计算
+    const elementDelta = el.getBoundingClientRect().top - container.getBoundingClientRect().top;
+    container.scrollTo({
+      top: Math.max(
+        0,
+        container.scrollTop + elementDelta - container.clientHeight / 2 + el.clientHeight / 2,
+      ),
+      behavior,
+    });
+  });
+};
+
+watch(currentSongIdx, () => scrollActiveSongIntoView());
+
+// 展开面板或切换到歌词页时立即定位到对应内容
 watch(
   () => [store.playerFolded, store.playerPanelTab],
   () => {
-    if (store.playerFolded || store.playerPanelTab !== "lrc") return;
-    scrollToActiveLyric();
+    if (store.playerFolded) return;
+    if (store.playerPanelTab === "list") scrollActiveSongIntoView("auto");
+    if (store.playerPanelTab === "lrc") scrollToActiveLyric();
   },
   { flush: "post" },
 );
@@ -345,17 +398,30 @@ const playSongByIdx = (idx) => {
 // 定时同步 + 监听切歌（暂停时也能捕获）
 let timer = null;
 let audioListeners = [];
+let retryTimer = null;
+let resizeHandler = null;
 
 // 页面滚动时自动折叠播放器面板，滚动到底部时收起胶囊
 let scrollHandler = null;
 let modalScrollHandler = null;
 let lastScrollY = 0;
+
+// 路由切换后恢复播放器：上一页滚到底部时 pillStackHidden 会残留
+watch(
+  () => route.path,
+  () => {
+    pillStackHidden.value = false;
+    lastScrollY = 0;
+  },
+);
+
 onMounted(() => {
   scrollHandler = () => {
     const st = window.scrollY;
     const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
     if (!store.playerFolded) store.playerFolded = true;
-    if (st >= maxScroll - 50) {
+    // 内容不足一屏（含切页加载阶段）时 maxScroll 为 0，不能当成“到底部”
+    if (maxScroll > 0 && st >= maxScroll - 50) {
       pillStackHidden.value = true;
     } else if (st < lastScrollY) {
       pillStackHidden.value = false;
@@ -385,8 +451,9 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   if (scrollHandler) window.removeEventListener("scroll", scrollHandler);
-  if (modalScrollHandler)
+  if (modalScrollHandler) {
     document.removeEventListener("scroll", modalScrollHandler, { capture: true });
+  }
 });
 const attachAudioListeners = () => {
   const audio = window.$player?.audio;
@@ -416,22 +483,23 @@ onMounted(() => {
     syncLyric();
   }, 500);
   attachAudioListeners();
-  const retryTimer = setInterval(() => {
-    if (window.$player?.audio) {
-      attachAudioListeners();
-      clearInterval(retryTimer);
-    }
+  retryTimer = setInterval(() => {
+    // 播放器重建后 audio 元素会更换，持续重绑以免丢失 loadeddata/ended 监听
+    if (window.$player?.audio) attachAudioListeners();
   }, 500);
   // 监听窗口大小变化
-  const onResize = () => {
+  resizeHandler = () => {
     isMobile.value = window.innerWidth <= 768;
   };
-  window.addEventListener("resize", onResize);
+  window.addEventListener("resize", resizeHandler);
 });
 onBeforeUnmount(() => {
   if (timer) clearInterval(timer);
+  if (retryTimer) clearInterval(retryTimer);
   if (coverFadeTimer) clearTimeout(coverFadeTimer);
   if (followResumeTimer) clearTimeout(followResumeTimer);
+  if (resizeHandler) window.removeEventListener("resize", resizeHandler);
+  lyricRequestId += 1;
   audioListeners.forEach(({ el, fn, evt }) => el.removeEventListener(evt, fn));
 });
 </script>
@@ -445,8 +513,11 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  z-index: 9999;
+  gap: var(--player-pill-gap);
+  z-index: var(--z-player);
+  // 外层占满视口但不拦截点击，只有实际胶囊/控制条接收事件，
+  // 否则透明 pill-layer 会盖住左下角等固定按钮
+  pointer-events: none;
   opacity: 1;
   transform: translateX(-50%) translateY(0);
   transition:
@@ -458,7 +529,7 @@ onBeforeUnmount(() => {
     pointer-events: none;
   }
   @media (max-width: 768px) {
-    bottom: 16px;
+    bottom: calc(var(--player-pill-bottom) + env(safe-area-inset-bottom, 0px));
     width: calc(100vw - 32px);
   }
 }
@@ -468,12 +539,33 @@ onBeforeUnmount(() => {
   width: 100%;
 }
 
+// 可交互的播放器实体恢复点击；空白层继续保持 pointer-events: none
+.pill-card,
+.pill-ctrl-bar,
+.pill-lyric {
+  pointer-events: auto;
+}
+
+// 背景模糊开关开启时，播放器各层改用与目录按钮一致的磨砂背景
+.pill-stack.is-blurred {
+  .pill-card,
+  .pill-ctrl-bar,
+  .pill-lyric {
+    background-color: var(--frosted-card-background);
+    -webkit-backdrop-filter: blur(var(--frosted-blur));
+    backdrop-filter: blur(var(--frosted-blur));
+  }
+  .pill-lyric.island-theme-color {
+    background-color: color-mix(in srgb, var(--main-color) 88%, transparent);
+  }
+}
+
 // ---- 第一层：封面 + 歌词 ----
 .pill-lyric {
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 44px;
+  height: var(--player-pill-height);
   padding: 0 16px 0 6px;
   border-radius: 50px;
   background-color: var(--main-card-background);

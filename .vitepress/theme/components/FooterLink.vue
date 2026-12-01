@@ -52,6 +52,7 @@
             :key="linkIndex"
             :href="link.link"
             :target="link.newTab ? '_blank' : null"
+            :rel="link.newTab ? 'noopener noreferrer' : null"
             class="link-text"
           >
             {{ link.text }}
@@ -93,7 +94,7 @@ import { smoothScrolling } from "@/utils/helper";
 const { theme, site } = useData();
 const footer = theme.value?.footer ?? {};
 const siteMeta = theme.value?.siteMeta ?? {};
-const props = defineProps({
+defineProps({
   // 显示底栏
   showBar: {
     type: Boolean,

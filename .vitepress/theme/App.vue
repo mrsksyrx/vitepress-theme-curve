@@ -10,7 +10,7 @@
   <!-- 导航栏 -->
   <Nav />
   <!-- 主内容 -->
-  <main :class="['main-layout', { loading: loadingStatus, 'is-post': isPostPage }]">
+  <main :class="['main-layout', { 'is-post': isPostPage }]">
     <!-- 404 -->
     <NotFound v-if="page.isNotFound" />
     <!-- 首页 -->
@@ -28,8 +28,8 @@
   <!-- 页脚框外致谢 -->
   <div v-show="!loadingStatus" class="footer-credit">
     本站的诞生离不开上游作者的开源贡献。在此感谢他（她）们。本站遵循
-    <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener noreferrer"
-      ><strong>AGPL v3</strong></a
+    <a href="https://opensource.org/license/mit" target="_blank" rel="noopener noreferrer"
+      ><strong>MIT</strong></a
     >
     协议
     <a
@@ -44,7 +44,12 @@
   <!-- 悬浮菜单 -->
   <Teleport to="body">
     <!-- 左侧菜单 -->
-    <div :class="['left-menu', { hidden: footerIsShow }]">
+    <div
+      :class="[
+        'left-menu',
+        { hidden: footerIsShow, 'is-loading': loadingStatus && store.islandStyle !== 'extended' },
+      ]"
+    >
       <!-- 全局播放器（拓展模式下隐藏但保留挂载） -->
       <ClientOnly>
         <div v-show="store.islandStyle !== 'extended'">
@@ -57,6 +62,10 @@
   </Teleport>
   <!-- 右键菜单 -->
   <RightMenu ref="rightMenuRef" />
+  <!-- 外链中转安全中心弹窗 -->
+  <JumpRedirectModal />
+  <!-- 全局分享面板 -->
+  <SharePanel />
   <!-- 全局消息 -->
   <Message />
   <!-- 底部固定药丸 -->
@@ -82,7 +91,12 @@
 import { storeToRefs } from "pinia";
 import { mainStore, initializeCursor, DEFAULT_FONT_SIZE } from "@/store";
 import { calculateScroll, specialDayGray } from "@/utils/helper";
+import { destroyLenis, initLenis } from "@/utils/lenis.mjs";
 import { ensureGlobalFontsLoaded } from "@/utils/fontLoader.mjs";
+import { safeStorage } from "@/utils/safeStorage.mjs";
+import { finishStorageReset, isStorageWriteBlocked } from "@/utils/storageReset.mjs";
+import { applyTraditionalChinese } from "@/utils/traditionalChinese.mjs";
+import initCollapseCards from "@/utils/collapseCards.mjs";
 
 // const screenWidth = ref(0);
 const route = useRoute();
@@ -103,6 +117,7 @@ const {
   siteLayoutPending,
   messagePosition,
   removeAnimations,
+  traditionalChineseEnabled,
 } = storeToRefs(store);
 let fontSwitchTaskId = 0;
 
@@ -112,6 +127,7 @@ const importCheckCountdown = ref(10);
 let importCheckTimer = null;
 // 保留同一 MediaQueryList 实例，卸载时才能移除 change 监听
 let colorSchemeMql = null;
+let cleanupCollapseCards = null;
 
 //2025.06.12更新：在 Next.js 的服务端渲染过程中，应用会在服务器端先进行渲染
 //而在服务器端的 JavaScript 环境中，并没有浏览器提供的 window 对象。
@@ -136,7 +152,7 @@ const rightMenuRef = ref(null);
 const importCheckPass = () => {
   importCheckVisible.value = false;
   clearInterval(importCheckTimer);
-  localStorage.removeItem("importJustCompleted");
+  safeStorage.removeItem("importJustCompleted");
   if (typeof $message !== "undefined") {
     $message.success("配置导入成功");
   }
@@ -145,8 +161,8 @@ const importCheckPass = () => {
 const importCheckFail = () => {
   importCheckVisible.value = false;
   clearInterval(importCheckTimer);
-  localStorage.removeItem("siteData");
-  localStorage.removeItem("importJustCompleted");
+  safeStorage.removeItem("siteData");
+  safeStorage.removeItem("importJustCompleted");
   location.reload();
 };
 
@@ -166,6 +182,9 @@ const startImportCheck = () => {
 const isPostPage = computed(() => {
   // 不要 decodeURIComponent：文件名含裸 %（如 100%_done）时会抛 URIError 白屏。
   // pathname 里 "/posts/" 是字面量，直接 includes 即可。
+  // 404 也可能落在 posts/ 路径下（如 /posts/不存在的文件），必须先排除，
+  // 否则 NotFound 与 Post 会同时挂载，把 404 页当成文章渲染。
+  if (page.value.isNotFound) return false;
   return route.path.includes("/posts/") || frontmatter.value.layout === "post";
 });
 
@@ -173,6 +192,14 @@ const isPostPage = computed(() => {
 const openRightMenu = (e) => {
   rightMenuRef.value?.openRightMenu(e);
 };
+
+// 路由切换后收起所有全局浮层，避免 SPA 复用页面时面板常驻
+const closeGlobalPanels = () => {
+  ["searchShow", "showSettings", "mobileMenuShow", "mobileWidgetsShow"].forEach((key) => {
+    if (store[key]) store.changeShowStatus(key);
+  });
+};
+watch(() => route.path, closeGlobalPanels);
 
 // 复制时触发
 const copyTip = () => {
@@ -213,11 +240,12 @@ const changeSiteThemeType = () => {
   } else {
     htmlElement.classList.remove("image");
   }
-  // 应用主题色
+  // 应用主题色（classList.add 前做枚举保护，防止坏配置注入任意类名）
   const themeColors = ["theme-purple", "theme-blue", "theme-red", "theme-green", "theme-gray"];
   themeColors.forEach((cls) => htmlElement.classList.remove(cls));
-  if (themeColor.value !== "pink") {
-    htmlElement.classList.add(`theme-${themeColor.value}`);
+  const themeColorClass = `theme-${themeColor.value}`;
+  if (themeColor.value !== "pink" && themeColors.includes(themeColorClass)) {
+    htmlElement.classList.add(themeColorClass);
   }
 };
 
@@ -231,8 +259,12 @@ const changeSiteFont = async () => {
 
     if (currentTaskId !== fontSwitchTaskId) return;
 
-    htmlElement.classList.remove("vsans", "hmos", "xlfont", "misans", "browserfont");
-    htmlElement.classList.add(fontFamily.value);
+    const fontClasses = ["vsans", "hmos", "xlfont", "misans", "browserfont"];
+    htmlElement.classList.remove(...fontClasses);
+    // classList.add 前做枚举保护，防止坏配置注入任意类名
+    if (fontClasses.includes(fontFamily.value)) {
+      htmlElement.classList.add(fontFamily.value);
+    }
   } catch (error) {
     console.error("切换系统字体样式失败", error);
   }
@@ -262,8 +294,13 @@ watch(
   () => siteLayout.value,
   () => changeSiteLayout(),
 );
+watch(
+  () => traditionalChineseEnabled.value,
+  (enabled) => applyTraditionalChinese(enabled),
+);
 
 onMounted(() => {
+  initLenis();
   initializeCursor();
   // 全站置灰
   specialDayGray();
@@ -287,6 +324,8 @@ onMounted(() => {
   changeSiteFont();
   // 切换站点布局
   changeSiteLayout();
+  // 恢复繁体中文实验性功能
+  applyTraditionalChinese(traditionalChineseEnabled.value);
   // 根据当前窗口宽度初始化消息位置
   if (siteLayout.value === "auto" || siteLayout.value === "mobile") {
     const isMobileView = window.innerWidth <= 768;
@@ -320,6 +359,8 @@ onMounted(() => {
   if (removeAnimations.value) {
     document.documentElement.classList.add("remove-animations");
   }
+  // 折叠卡片动画
+  cleanupCollapseCards = initCollapseCards();
   // 滚动监听
   window.addEventListener("scroll", calculateScroll);
   // 右键监听
@@ -330,12 +371,21 @@ onMounted(() => {
   colorSchemeMql = window.matchMedia("(prefers-color-scheme: dark)");
   colorSchemeMql.addEventListener("change", changeSiteThemeType);
   // 检查是否需要显示导入后检查弹窗
-  if (localStorage.getItem("importJustCompleted") === "true") {
+  if (safeStorage.getItem("importJustCompleted") === "true") {
     startImportCheck();
+  }
+  // 清除数据后的首次加载：等组件初始化和 Pinia 订阅都 flush 完，再恢复持久化写入
+  if (isStorageWriteBlocked()) {
+    nextTick(() => {
+      requestAnimationFrame(() => finishStorageReset());
+    });
   }
 });
 
 onBeforeUnmount(() => {
+  destroyLenis();
+  cleanupCollapseCards?.();
+  cleanupCollapseCards = null;
   window.removeEventListener("scroll", calculateScroll);
   window.removeEventListener("contextmenu", openRightMenu);
   window.removeEventListener("copy", copyTip);
@@ -355,9 +405,6 @@ onBeforeUnmount(() => {
   animation: show 0.5s forwards;
   animation-duration: 0.5s;
   display: block;
-  &.loading {
-    display: none;
-  }
   @media (max-width: 768px) {
     padding: 1rem 1.5rem;
     &.is-post {
@@ -397,6 +444,10 @@ onBeforeUnmount(() => {
     transform: translateY(100px);
     pointer-events: none;
   }
+  // 标准播放器在左侧菜单内，加载时抬高到 Loading 之上
+  &.is-loading {
+    z-index: calc(var(--z-loading) + 1);
+  }
 }
 .import-check-overlay {
   position: fixed;
@@ -408,7 +459,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 9999;
+  z-index: var(--z-message);
 }
 .import-check-dialog {
   background-color: #f5f3ff;

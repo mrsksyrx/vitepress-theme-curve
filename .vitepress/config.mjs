@@ -2,6 +2,7 @@ import { defineConfig } from "vitepress";
 import { createRssFile } from "./theme/utils/generateRSS.mjs";
 import { withPwa } from "@vite-pwa/vitepress";
 import { getAllPosts } from "./theme/utils/getPostData.mjs";
+import { generateSearchIndex } from "./theme/utils/generateSearchIndex.mjs";
 import { jumpRedirect } from "./theme/utils/commonTools.mjs";
 import { getThemeConfig } from "./init.mjs";
 import markdownConfig from "./theme/utils/markdownConfig.mjs";
@@ -26,6 +27,12 @@ await fs.outputJson("public/data/postData.json", postData);
 
 // 获取主题配置
 const themeConfig = await getThemeConfig();
+
+// 本地全文搜索索引（search.enable 关闭时跳过，避免无谓产物）
+// public/data/*.json 走 SW 的网络优先运行时缓存，避免旧索引长期生效
+if (themeConfig.search?.enable) {
+  await fs.outputJson("public/data/localSearch.json", await generateSearchIndex());
+}
 
 // 固定跳转页（meta refresh → 首页）的 URL 集合，用于从 sitemap 中剔除。
 // 这些都是 page.md / page/index.md / page/1.md / pages/index.md 生成的跳转壳；
@@ -327,29 +334,99 @@ export default withPwa(
               try {
                 let current = isAllowedUrl(raw);
                 if (!current) throw new Error("URL not allowed");
-                for (let i = 0; i < 5; i++) {
+                const maxRedirects = 5;
+                const redirectStatuses = new Set([301, 302, 303, 307, 308]);
+                for (let redirects = 0; ; redirects += 1) {
                   const hop = await fetch(current.toString(), {
                     method: "GET",
                     redirect: "manual",
                     signal: AbortSignal.timeout(5000),
                     headers: { "User-Agent": "Mozilla/5.0" },
                   });
-                  if (hop.status >= 300 && hop.status < 400) {
-                    const loc = hop.headers.get("location");
-                    if (!loc) break;
-                    const next = isAllowedUrl(new URL(loc, current).toString());
-                    if (!next) throw new Error("redirect target not allowed");
-                    current = next;
-                    continue;
+                  // 这里只需要状态和 Location，立即取消未使用的响应体，避免占用连接。
+                  await hop.body?.cancel?.();
+                  if (!redirectStatuses.has(hop.status)) {
+                    const url = current.toString().replace(/^http:\/\//i, "https://");
+                    res.end(JSON.stringify({ url }));
+                    return;
                   }
-                  break;
+
+                  const loc = hop.headers.get("location");
+                  if (!loc) throw new Error("redirect response missing Location");
+                  if (redirects >= maxRedirects) throw new Error("too many redirects");
+
+                  const next = isAllowedUrl(new URL(loc, current).toString());
+                  if (!next) throw new Error("redirect target not allowed");
+                  current = next;
                 }
-                const url = current.toString().replace(/^http:\/\//i, "https://");
-                res.end(JSON.stringify({ url }));
               } catch (e) {
                 res.statusCode = 502;
                 res.end(JSON.stringify({ error: e.message || "resolve failed" }));
               }
+            });
+          },
+        },
+        {
+          // 本地 dev 没有 Vercel Functions，补一个与 api/like.ts 同口径的点赞端点。
+          // 必须拦截在 Vite 转译之前，否则 /api/like 会被当模块转译 api/like.ts 触发红色遮罩。
+          // 计数存内存，仅本次 dev server 生命周期有效（重启清零）。
+          name: "like-api",
+          configureServer(server) {
+            const counts = new Map();
+            // 与 api/like.ts 的 isValidId 同口径：仅拒控制字符 + 长度
+            const isValidId = (v) =>
+              typeof v === "string" &&
+              v.length > 0 &&
+              v.length <= 300 &&
+              // eslint-disable-next-line no-control-regex
+              !/[\u0000-\u001f\u007f]/.test(v);
+            server.middlewares.use("/api/like", (req, res) => {
+              res.setHeader("Content-Type", "application/json");
+              res.setHeader("Cache-Control", "no-store");
+              const url = new URL(req.url || "", "http://localhost");
+              if (req.method === "GET") {
+                const id = url.searchParams.get("id");
+                if (!isValidId(id)) {
+                  res.statusCode = 400;
+                  res.end(JSON.stringify({ error: "invalid id" }));
+                  return;
+                }
+                res.end(JSON.stringify({ count: counts.get(id) || 0 }));
+                return;
+              }
+              if (req.method === "POST") {
+                let body = "";
+                req.on("data", (chunk) => {
+                  body += chunk;
+                });
+                req.on("end", () => {
+                  let parsed;
+                  try {
+                    parsed = JSON.parse(body);
+                  } catch {
+                    res.statusCode = 400;
+                    res.end(JSON.stringify({ error: "invalid body" }));
+                    return;
+                  }
+                  const { id, action } = parsed || {};
+                  if (!isValidId(id)) {
+                    res.statusCode = 400;
+                    res.end(JSON.stringify({ error: "invalid id" }));
+                    return;
+                  }
+                  if (action !== "inc" && action !== "dec") {
+                    res.statusCode = 400;
+                    res.end(JSON.stringify({ error: "invalid action" }));
+                    return;
+                  }
+                  const next = Math.max(0, (counts.get(id) || 0) + (action === "inc" ? 1 : -1));
+                  counts.set(id, next);
+                  res.end(JSON.stringify({ count: next }));
+                });
+                return;
+              }
+              res.statusCode = 405;
+              res.end(JSON.stringify({ error: "method not allowed" }));
             });
           },
         },
@@ -385,17 +462,28 @@ export default withPwa(
     // PWA
     pwa: {
       registerType: "autoUpdate",
+      // 注册逻辑由 .vitepress/theme/index.mjs 接管，便于清除数据后跳过一次重装
+      injectRegister: false,
 
       workbox: {
         clientsClaim: true,
         skipWaiting: true,
         cleanupOutdatedCaches: true,
-        // 运行时缓存策略
+        // 关闭默认的 index.html 导航兜底：它会把所有导航都当成 precache 命中，
+        // 导致刷新也长期读旧壳，功能更新迟迟不可见。导航改为下面的网络优先策略。
+        navigateFallback: undefined,
+        // 运行时缓存策略：页面/数据优先取网络，静态资源才长期缓存
         runtimeCaching: [
-          // API 请求 - 网络优先（仅同源；跨域 Meting 等不得被拦截，
+          // API 请求 - 网络优先（仅同源 GET；跨域 Meting 等不得被拦截，
           // 其 pathname 也是 /api/，且 type=url 为 302 跳转链，进 SW 会 no-response）
+          // /api/visit 虽是 GET，但一次请求同时累加 PV/UV，属于有状态接口：
+          // 离线回放旧响应会重复/错记计数，直接排除出缓存（未匹配的请求默认纯网络）
           {
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/api/"),
+            urlPattern: ({ request, url, sameOrigin }) =>
+              sameOrigin &&
+              request.method === "GET" &&
+              url.pathname.startsWith("/api/") &&
+              !/^\/api\/visit(?:\/|$)/i.test(url.pathname),
             handler: "NetworkFirst",
             options: {
               cacheName: "api-cache",
@@ -406,11 +494,15 @@ export default withPwa(
               },
             },
           },
-          // 文章页面 - 网络优先，离线回退缓存
-          // cleanUrls 模式下永不命中（URL 不带 .html 后缀），保留供 cleanUrls 关闭时使用
-          /*
+          // 页面导航 - 网络优先，离线回退最近一次缓存。
+          // 这里必须覆盖根路径 /，否则旧的 precache index.html 仍会被命中。
           {
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && /\.html$/i.test(url.pathname),
+            urlPattern: ({ request, url, sameOrigin }) =>
+              sameOrigin &&
+              request.mode === "navigate" &&
+              !/^(?:\/sitemap\.xml|\/rss\.xml|\/robots\.txt|\/redirect(?:\.html)?(?:\/|$))/i.test(
+                url.pathname,
+              ),
             handler: "NetworkFirst",
             options: {
               cacheName: "html-cache",
@@ -421,58 +513,59 @@ export default withPwa(
               },
             },
           },
-          */
-          // VitePress 生成的页面路由（cleanUrls 模式，排除根级带点文件）
+          // 构建期生成的 JSON（hashmap、postData、搜索索引）也要能及时更新
           {
-            urlPattern: ({ url, sameOrigin }) =>
-              sameOrigin &&
-              /^\/[^/]+\/?$/.test(url.pathname) &&
-              !/\.(?:js|mjs|css|map|json|txt|xml|ico|png|jpe?g|gif|svg|webp|avif|woff2?|ttf|otf|webmanifest)$/i.test(
-                url.pathname,
-              ),
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /\.json$/i.test(url.pathname),
             handler: "NetworkFirst",
             options: {
-              cacheName: "page-cache",
+              cacheName: "json-cache",
               networkTimeoutSeconds: 3,
               expiration: {
-                maxEntries: 100,
-                maxAgeSeconds: 7 * 24 * 60 * 60, // 7 天
+                maxEntries: 50,
+                maxAgeSeconds: 24 * 60 * 60, // 1 天
               },
             },
           },
-          // 文章详情页路由（排除静态资源后缀）
+          // 字体 - 缓存优先（内容通常不变）
           {
             urlPattern: ({ url, sameOrigin }) =>
-              sameOrigin &&
-              /^\/[^/]+\/.+/.test(url.pathname) &&
-              !/\.(?:js|mjs|css|map|json|txt|xml|ico|png|jpe?g|gif|svg|webp|avif|woff2?|ttf|otf|webmanifest)$/i.test(
-                url.pathname,
-              ),
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "post-cache",
-              networkTimeoutSeconds: 3,
-              expiration: {
-                maxEntries: 100,
-                maxAgeSeconds: 7 * 24 * 60 * 60, // 7 天
-              },
-            },
-          },
-          // 字体和样式 - 缓存优先
-          {
-            urlPattern: /\.(woff2|woff|ttf|css)$/i,
+              sameOrigin && /\.(?:woff2|woff|ttf)$/i.test(url.pathname),
             handler: "CacheFirst",
             options: {
-              cacheName: "static-assets-cache",
+              cacheName: "font-cache",
               expiration: {
                 maxEntries: 100,
                 maxAgeSeconds: 30 * 24 * 60 * 60, // 30 天
               },
             },
           },
-          // 图片 - 缓存优先
+          // 样式 - 同源优先网络，第三方 CSS 才后台更新，避免更新后仍长时间套旧样式
           {
-            urlPattern: /\.(ico|webp|png|jpe?g|svg|gif|bmp|psd|tiff|tga|eps)$/i,
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /\.css$/i.test(url.pathname),
+            handler: "NetworkFirst",
+            options: {
+              cacheName: "css-cache",
+              networkTimeoutSeconds: 3,
+              expiration: {
+                maxEntries: 100,
+                maxAgeSeconds: 7 * 24 * 60 * 60, // 7 天
+              },
+            },
+          },
+          {
+            urlPattern: ({ url, sameOrigin }) => !sameOrigin && /\.css$/i.test(url.pathname),
+            handler: "StaleWhileRevalidate",
+            options: {
+              cacheName: "third-party-css-cache",
+              expiration: {
+                maxEntries: 50,
+                maxAgeSeconds: 7 * 24 * 60 * 60, // 7 天
+              },
+            },
+          },
+          // 图片 - 缓存优先（同源/第三方都适合长期缓存）
+          {
+            urlPattern: /\.(?:ico|webp|png|jpe?g|gif|svg|bmp|psd|tiff|tga|eps)$/i,
             handler: "CacheFirst",
             options: {
               cacheName: "image-cache",
@@ -482,12 +575,24 @@ export default withPwa(
               },
             },
           },
-          // JS 资源 - 第三方无 hash JS 需要后台更新
+          // JS - 同源优先网络，第三方无 hash JS 后台更新
           {
-            urlPattern: /\.js$/i,
-            handler: "StaleWhileRevalidate",
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /\.js$/i.test(url.pathname),
+            handler: "NetworkFirst",
             options: {
               cacheName: "js-cache",
+              networkTimeoutSeconds: 3,
+              expiration: {
+                maxEntries: 100,
+                maxAgeSeconds: 7 * 24 * 60 * 60, // 7 天
+              },
+            },
+          },
+          {
+            urlPattern: ({ url, sameOrigin }) => !sameOrigin && /\.js$/i.test(url.pathname),
+            handler: "StaleWhileRevalidate",
+            options: {
+              cacheName: "third-party-js-cache",
               expiration: {
                 maxEntries: 100,
                 maxAgeSeconds: 7 * 24 * 60 * 60, // 7 天
@@ -495,8 +600,9 @@ export default withPwa(
             },
           },
         ],
-        // 预缓存构建产物
-        globPatterns: ["**/*.{js,css,html,ico,png,jpg,jpeg,gif,svg,woff2,ttf,json}"],
+        // 预缓存构建产物：不再预缓存 HTML/JSON，
+        // 否则 Workbox precache 路由会优先于上面的网络优先路由，刷新仍读旧内容。
+        globPatterns: ["**/*.{js,css,ico,png,jpg,jpeg,gif,svg,woff2,ttf}"],
         globIgnores: ["**/vp-icons.css", "**/sitemap.xml", "**/rss.xml"],
         // 排除路径
         navigateFallbackDenylist: [
