@@ -86,7 +86,8 @@ export const mainStore = defineStore("main", {
       // banner
       bannerType: "half",
       // 加载状态
-      // 默认不阻塞 SSR 首屏，路由切换时再由客户端显式开启 Loading。
+      // 默认不阻塞 SSR 首屏：不做首屏遮罩，避免禁用 JS 时页面被永久盖住。
+      // 路由切换时由客户端显式开启，幕布盖满后才换页。
       loadingStatus: false,
       // 滚动高度
       scrollData: {

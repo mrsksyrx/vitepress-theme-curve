@@ -1498,6 +1498,11 @@ html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
 
+  // Lenis 挂载后会给自己所在的 html 加 .lenis 类；CSS 平滑滚动与它同时生效会互相拉扯
+  &.lenis {
+    scroll-behavior: auto;
+  }
+
   // 特殊情况
   &.dark {
     // 代码高亮
@@ -1967,5 +1972,14 @@ html.force-pc {
   }
   .settings .set-btn {
     display: none !important;
+  }
+}
+
+// 支持 corner-shape 的浏览器把卡片切成 squircle，其余保持 16px 圆角
+@supports (corner-shape: squircle) {
+  .s-card,
+  .tk-avatar-img {
+    border-radius: 32px;
+    corner-shape: squircle;
   }
 }

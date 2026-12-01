@@ -12,6 +12,7 @@ import { mainStore } from "@/store";
 import App from "@/App.vue";
 // 全局样式
 import "@/style/main.scss";
+import "lenis/dist/lenis.css";
 
 // pinia
 const pinia = createPinia();
@@ -56,12 +57,19 @@ const Theme = {
     app.component("LazyLoader", LazyLoader);
     // 插件
     enhanceAppWithTabs(app);
-    // 路由守卫
+    // 路由守卫：首次路由不做幕布，站内跳转走幕布并在盖满后才换页
+    let isInitialRoute = true;
     router.onBeforeRouteChange = (to) => {
-      routeChange("before", to);
+      if (isInitialRoute) return;
+      // 返回 Promise，VitePress 会等它 resolve 后再换页，确保幕布已经盖满
+      return routeChange("before", to);
     };
     router.onAfterRouteChanged = (to) => {
-      routeChange("after", to);
+      if (isInitialRoute) {
+        isInitialRoute = false;
+      } else {
+        routeChange("after", to);
+      }
       // 图片懒加载增强
       setTimeout(() => {
         const store = mainStore();
