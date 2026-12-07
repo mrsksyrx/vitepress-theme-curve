@@ -10,7 +10,7 @@
   <!-- 导航栏 -->
   <Nav />
   <!-- 主内容 -->
-  <main :class="['main-layout', { 'is-post': isPostPage }]">
+  <main :class="['main-layout', { 'is-post': isPostPage, 'is-covered': curtainCovering }]">
     <!-- 404 -->
     <NotFound v-if="page.isNotFound" />
     <!-- 首页 -->
@@ -104,6 +104,7 @@ const store = mainStore();
 const { frontmatter, page } = useData();
 const {
   loadingStatus,
+  curtainCovering,
   footerIsShow,
   themeValue,
   themeType,
@@ -405,6 +406,13 @@ onBeforeUnmount(() => {
   animation: show 0.5s forwards;
   animation-duration: 0.5s;
   display: block;
+  // 历史跳转的幕布渐变期间藏住内容：animation 会永久占住 opacity，
+  // 必须先取消动画才能让 opacity 生效；移除该类后 show 动画重播，正好配合揭幕淡入
+  &.is-covered {
+    animation: none;
+    opacity: 0;
+    transition: opacity 0.16s ease;
+  }
   @media (max-width: 768px) {
     padding: 1rem 1.5rem;
     &.is-post {
