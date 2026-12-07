@@ -22,26 +22,11 @@
           >
             <i class="iconfont icon-window"></i>
           </div>
-          <div class="more-menu nav-btn" title="更多内容">
-            <i class="iconfont icon-menu" />
+          <a class="home-link nav-btn" href="/" title="回到主页">
+            <i class="iconfont icon-menu home-link-grid" />
             <span class="site-name">{{ site.title }}</span>
-            <div class="more-card s-card">
-              <div v-for="(item, index) in theme.navMore" :key="index" class="more-item">
-                <div class="more-list">
-                  <a
-                    v-for="(link, i) in item.list"
-                    :key="i"
-                    :href="link.url"
-                    class="more-link"
-                    :target="link.url?.startsWith('/') ? '_self' : '_blank'"
-                    rel="noopener noreferrer"
-                  >
-                    <span class="link-name">{{ link.name }}</span>
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
+            <i class="iconfont icon-home home-link-icon" />
+          </a>
         </div>
         <!-- 导航栏菜单 -->
         <div class="nav-center">
@@ -384,81 +369,44 @@ const goLink = (link) => {
         display: none;
         margin-right: 4px;
       }
-      .more-menu {
+      .home-link {
         position: relative;
         margin-right: 4px;
         justify-content: flex-start;
         width: 120px;
         padding-left: 9px;
         border-radius: 50px;
+        color: inherit;
+        text-decoration: none;
         @media (max-width: 512px) {
           display: none;
         }
-        .more-card {
+        // 默认显示四格图标 + 站名，悬停时只留居中的主页图标
+        .home-link-grid,
+        .site-name {
+          transition: opacity 0.25s var(--press-ease);
+        }
+        // 悬停态图标按主题明暗取纯色：浅色模式用浅色图标、深色模式用深色图标。
+        // 颜色必须恒定（只让 opacity 变化），否则 .nav-btn 的 color 过渡会让淡入过程透出中间色
+        .home-link-icon {
           position: absolute;
-          left: 0;
-          top: 46px;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
           opacity: 0;
-          visibility: hidden;
-          transform-origin: left top;
-          transform: translateY(-10px) scale(0.8);
-          padding: 6px 2px;
-          background-color: var(--main-card-background);
-          border: 1px solid var(--main-color);
-          box-shadow: 0 8px 12px -3px var(--main-color-bg);
-          border-radius: 28px;
-          transition:
-            opacity 0.3s,
-            visibility 0.3s,
-            transform 0.3s;
-          .more-item {
-            .more-list {
-              display: flex;
-              flex-direction: column;
-              .more-link {
-                display: flex;
-                align-items: center;
-                height: 42px;
-                line-height: 50px;
-                padding: 0 1.8rem 0 2rem;
-                border-radius: 100px;
-                white-space: nowrap;
-                margin: 0 4px;
-                transition:
-                  color 0.3s,
-                  padding 0.3s,
-                  background-color 0.3s,
-                  box-shadow 0.3s;
-                &:hover {
-                  color: var(--main-card-background);
-                  background-color: var(--main-color);
-                  box-shadow: 0 8px 12px -3px var(--main-color-bg);
-                  padding: 0 1.8rem 0 2.4rem;
-                  .iconfont {
-                    color: var(--main-card-background);
-                  }
-                }
-              }
-            }
-          }
-          &::after {
-            content: "";
-            position: absolute;
-            top: -20px;
-            left: 0;
-            width: 100%;
-            height: 30px;
-            z-index: 1;
-          }
-          &:hover {
-            border-color: var(--main-color);
+          color: #fff;
+          transition: opacity 0.25s var(--press-ease);
+          html.dark & {
+            color: #1a1a1a;
           }
         }
         &:hover {
-          .more-card {
+          .home-link-grid,
+          .site-name {
+            opacity: 0;
+          }
+          .home-link-icon {
             opacity: 1;
-            transform: translateY(0) scale(1);
-            visibility: visible;
           }
         }
       }
@@ -926,8 +874,9 @@ const goLink = (link) => {
     }
     &:hover {
       background-color: var(--main-color);
-      .iconfont,
-      .site-name {
+      // 主页按钮里的图标与站名只做透明度过渡、颜色保持不变，
+      // 否则淡出那一段会边变淡边变色，看起来像闪了一下错误颜色
+      .iconfont:not(.home-link-icon):not(.home-link-grid) {
         color: var(--main-card-background);
       }
     }
