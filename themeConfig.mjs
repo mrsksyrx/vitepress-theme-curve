@@ -75,20 +75,6 @@ export const themeConfig = {
       ],
     },
   ],
-  navMore: [
-    {
-      name: "项目",
-      list: [
-        { icon: "/images/logo/favicon-256.png", name: "泠の小站", url: "/" },
-        {
-          icon: "/images/logo/favicon-256.png",
-          name: "精神状态",
-          url: "https://whendie.sgexilq.com",
-        },
-      ],
-    },
-  ],
-
   // ===== 页脚 =====
   footer: {
     social: [

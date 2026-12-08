@@ -10,6 +10,9 @@ let loadingCoverResolvers = [];
 // 幕布进入动画 0.7s；留出余量后强制放行，避免任何异常路径把导航永久挂住
 const CURTAIN_MAX_WAIT = 1200;
 
+// 历史跳转的幕布是渐变盖上的，不需要再等推入动画，滑出前的停留可以短一些
+const POP_CURTAIN_HOLD = 380;
+
 /**
  * 等待幕布完全覆盖视口
  * @returns {Promise<void>}
@@ -30,6 +33,22 @@ let isOnlyAfter = false;
 
 // 是否有一笔「跳转前」还没等到对应的「跳转后」
 let navPending = false;
+
+// 下一次幕布显示是否用渐变代替推入（历史跳转专用）
+let fadeCurtain = false;
+
+// 本轮历史跳转的幕布是否已经铺上
+let popCurtainActive = false;
+
+/**
+ * 取走「渐变盖上」标记，供 Loading 决定这次要不要播推入动画
+ * @returns {boolean}
+ */
+export const consumeFadeCurtain = () => {
+  const fade = fadeCurtain;
+  fadeCurtain = false;
+  return fade;
+};
 
 /**
  * 判断是否即将导航到的地址和当前地址是相同页面
@@ -53,6 +72,9 @@ export const routeChange = (type, to) => {
   if (type === "before") {
     isOnlyAfter = false;
     navPending = true;
+    // 正常跳转要推入覆盖，清掉可能残留的渐变标记
+    fadeCurtain = false;
+    popCurtainActive = false;
     // const isSame = isSamePage(to);
     // 更改上次路径
     lastPathName = new URL(to, window.location.origin).pathname;
@@ -73,19 +95,52 @@ export const routeChange = (type, to) => {
     const isSame = isSamePage(to);
     const pathName = new URL(to, window.location.origin).pathname;
     // 浏览器前进/后退不走 onBeforeRouteChange，页面此时已经换完了。
-    // 再放幕布只会整屏扫进来又扫出去，还会吞掉这段时间的点击，所以直接跳过。
+    // 这类跳转的幕布由 popstate 阶段提前盖上（见 initPopStateCurtain），这里只负责收尾。
     const isPopState = !navPending;
     navPending = false;
+    const popCurtain = popCurtainActive;
+    popCurtainActive = false;
     if (isSame && lastPathName === pathName) {
       if (!isOnlyAfter && !isPopState) changeLoading();
       return false;
+    }
+    if (popCurtain) {
+      // 新页面渲染完成，重启计时，让幕布停够时长后再向左滑出
+      changeLoading({ delay: POP_CURTAIN_HOLD });
     } else if (!isPopState) {
       changeLoading();
     }
     isOnlyAfter = true;
     // 更改上次路径
-    lastPathName = new URL(to, window.location.origin).pathname;
+    lastPathName = pathName;
   }
+};
+
+/**
+ * 浏览器前进/后退的幕布。
+ * VitePress 的 popstate 处理直接 loadPage 再回调 onAfterRouteChanged，
+ * URL 一变新页面下一帧就渲染出来了，没有「推入盖住旧页面」的时间窗。
+ * 所以在同一轮事件里让幕布快速渐变盖上（同时藏住主内容），
+ * 让整个换页过程发生在幕布之下，加载结束后再向左滑出。
+ * @param {PopStateEvent} event
+ */
+const handlePopState = (event) => {
+  // 与 VitePress 保持一致：state 为 null 的历史条目它自己也不会处理
+  if (!event || event.state === null) return;
+  // 只有路径真的变了才铺幕布；同页 hash / query 的后退交给 VitePress 自己恢复滚动位置
+  if (lastPathName === new URL(window.location.href).pathname) return;
+  fadeCurtain = true;
+  popCurtainActive = true;
+  isOnlyAfter = false;
+  changeLoading({ delay: POP_CURTAIN_HOLD });
+};
+
+/**
+ * 注册历史跳转的幕布监听
+ */
+export const initPopStateCurtain = () => {
+  if (typeof window === "undefined") return;
+  window.addEventListener("popstate", handlePopState);
 };
 
 // 切换加载状态
@@ -93,7 +148,9 @@ const changeLoading = (option = {}) => {
   // pinia
   const store = mainStore();
   // 获取配置
-  const { status = true, always = false } = option;
+  const { status = true, always = false, delay } = option;
+  // 上一笔还没结束：Loading 的 watch 不会再次触发，渐变标记留着会误伤下一次正常跳转
+  if (status && store.loadingStatus) fadeCurtain = false;
   // 清除上一次未触发的定时器，避免旧定时器提前关闭新导航的加载状态
   clearTimeout(loadingTimer);
   loadingTimer = null;
@@ -125,6 +182,6 @@ const changeLoading = (option = {}) => {
       }
       // 定时器已触发，clearTimeout 无效；入口处已有正确清理
     },
-    Math.floor(Math.random() * (800 - 260 + 1)) + 260,
+    delay ?? Math.floor(Math.random() * (800 - 260 + 1)) + 260,
   );
 };

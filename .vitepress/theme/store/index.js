@@ -89,6 +89,9 @@ export const mainStore = defineStore("main", {
       // 默认不阻塞 SSR 首屏：不做首屏遮罩，避免禁用 JS 时页面被永久盖住。
       // 路由切换时由客户端显式开启，幕布盖满后才换页。
       loadingStatus: false,
+      // 历史跳转（浏览器前进/后退）的幕布是渐变盖上的，渐变期间幕布半透明，
+      // 必须先藏住主内容，否则会在半透明幕布下看到页面内容被替换
+      curtainCovering: false,
       // 滚动高度
       scrollData: {
         height: 0,

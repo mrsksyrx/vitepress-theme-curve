@@ -1,6 +1,6 @@
 import { h } from "vue";
 import { createPinia } from "pinia";
-import { routeChange } from "@/utils/initTools.mjs";
+import { initPopStateCurtain, routeChange } from "@/utils/initTools.mjs";
 import { enhanceAppWithTabs } from "vitepress-plugin-tabs/client";
 import LazyLoader from "@/components/LazyLoader.vue";
 import piniaPluginPersistedstate from "pinia-plugin-persistedstate";
@@ -58,6 +58,8 @@ const Theme = {
     // 插件
     enhanceAppWithTabs(app);
     // 路由守卫：首次路由不做幕布，站内跳转走幕布并在盖满后才换页
+    // 浏览器前进/后退不经过 onBeforeRouteChange，幕布改在 popstate 阶段瞬时铺满
+    initPopStateCurtain();
     let isInitialRoute = true;
     router.onBeforeRouteChange = (to) => {
       if (isInitialRoute) return;
