@@ -4,31 +4,50 @@ import { throttle } from "lodash-es";
 
 /**
  * 计算滚动高度和滚动百分比
+ * @param {number} [scrollY] - 滚动订阅（onLenisScroll）传入的当前滚动位置，
+ *   缺省时退回读取 window.scrollY
  */
 export const calculateScroll = throttle(
-  () => {
+  (scrollY) => {
     try {
       if (typeof window === "undefined" || typeof document === "undefined") return false;
       const store = mainStore();
-      const scrollY = window.scrollY || window.pageYOffset;
+      const currentScrollY =
+        typeof scrollY === "number" && Number.isFinite(scrollY)
+          ? scrollY
+          : window.scrollY || window.pageYOffset || 0;
+      // 回弹越界时 scrollY 可能为负，统一按 0 处理
+      const safeScrollY = Math.max(0, currentScrollY);
       const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
       // 无滚动空间时（内容不足一屏）视为 0%，避免除以 0 得到 NaN/Infinity
-      const raw = totalHeight > 0 ? (scrollY / totalHeight) * 100 : 0;
-      const scrollPercentage = Math.min(Math.max(raw, 0), 100).toFixed(0);
-      // 判断滚动方向
-      const scrollDirection = scrollY > store.scrollData.height ? "down" : "up";
+      const raw = totalHeight > 0 ? (safeScrollY / totalHeight) * 100 : 0;
+      const nextHeight = Number(safeScrollY.toFixed(0));
+      const nextPercentage = Math.min(Math.max(Number(raw.toFixed(0)), 0), 100);
+      const prev = store.scrollData;
+      // 位置不动时保留上一次的方向，避免停住后方向被重置成 "up"
+      let nextDirection = prev.direction;
+      if (nextHeight > prev.height) nextDirection = "down";
+      else if (nextHeight < prev.height) nextDirection = "up";
+      // 订阅是逐帧的，值没变就不写 store，省掉 Nav / Toc 的无谓更新
+      if (
+        prev.height === nextHeight &&
+        prev.percentage === nextPercentage &&
+        prev.direction === nextDirection
+      ) {
+        return;
+      }
       // 储存计算结果
       store.scrollData = {
-        height: Number(scrollY.toFixed(0)),
-        percentage: Number(scrollPercentage),
-        direction: scrollDirection,
+        height: nextHeight,
+        percentage: nextPercentage,
+        direction: nextDirection,
       };
     } catch (error) {
       console.error("计算滚动时出现错误：", error);
     }
   },
-  300,
-  true,
+  50,
+  { leading: true, trailing: true },
 );
 
 /**

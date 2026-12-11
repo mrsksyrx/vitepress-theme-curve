@@ -91,7 +91,7 @@
 import { storeToRefs } from "pinia";
 import { mainStore, initializeCursor, DEFAULT_FONT_SIZE } from "@/store";
 import { calculateScroll, specialDayGray } from "@/utils/helper";
-import { destroyLenis, initLenis } from "@/utils/lenis.mjs";
+import { destroyLenis, initLenis, onLenisScroll } from "@/utils/lenis.mjs";
 import { ensureGlobalFontsLoaded } from "@/utils/fontLoader.mjs";
 import { safeStorage } from "@/utils/safeStorage.mjs";
 import { finishStorageReset, isStorageWriteBlocked } from "@/utils/storageReset.mjs";
@@ -129,6 +129,7 @@ let importCheckTimer = null;
 // 保留同一 MediaQueryList 实例，卸载时才能移除 change 监听
 let colorSchemeMql = null;
 let cleanupCollapseCards = null;
+let offLenisScroll = null;
 
 //2025.06.12更新：在 Next.js 的服务端渲染过程中，应用会在服务器端先进行渲染
 //而在服务器端的 JavaScript 环境中，并没有浏览器提供的 window 对象。
@@ -362,8 +363,9 @@ onMounted(() => {
   }
   // 折叠卡片动画
   cleanupCollapseCards = initCollapseCards();
-  // 滚动监听
-  window.addEventListener("scroll", calculateScroll);
+  // 滚动监听：统一走 Lenis 订阅，桌面滚轮由 Lenis 驱动时也能拿到逐帧位置
+  offLenisScroll = onLenisScroll(({ scroll }) => calculateScroll(scroll));
+  calculateScroll(window.scrollY);
   // 右键监听
   window.addEventListener("contextmenu", openRightMenu);
   // 复制监听
@@ -384,10 +386,12 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  offLenisScroll?.();
+  offLenisScroll = null;
+  calculateScroll.cancel?.();
   destroyLenis();
   cleanupCollapseCards?.();
   cleanupCollapseCards = null;
-  window.removeEventListener("scroll", calculateScroll);
   window.removeEventListener("contextmenu", openRightMenu);
   window.removeEventListener("copy", copyTip);
   colorSchemeMql?.removeEventListener("change", changeSiteThemeType);

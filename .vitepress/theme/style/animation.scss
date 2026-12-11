@@ -110,13 +110,15 @@
 }
 
 // 循环下沉
+// 用 transform 而不是 bottom：合成层动画，不再每帧触发 layout。
+// rotate(180deg) 要写进关键帧，否则动画期间会覆盖掉元素自身的静态旋转。
 @keyframes moveDown {
   0%,
   100% {
-    bottom: 30px;
+    transform: translate3d(0, 30px, 0) rotate(180deg);
   }
   50% {
-    bottom: 60px;
+    transform: translate3d(0, 0, 0) rotate(180deg);
   }
 }
 
