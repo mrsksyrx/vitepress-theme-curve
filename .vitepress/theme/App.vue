@@ -91,7 +91,7 @@
 import { storeToRefs } from "pinia";
 import { mainStore, initializeCursor, DEFAULT_FONT_SIZE } from "@/store";
 import { calculateScroll, specialDayGray } from "@/utils/helper";
-import { destroyLenis, initLenis, onLenisScroll } from "@/utils/lenis.mjs";
+import { destroyLenis, initLenis, onLenisScroll, scrollTo } from "@/utils/lenis.mjs";
 import { ensureGlobalFontsLoaded } from "@/utils/fontLoader.mjs";
 import { safeStorage } from "@/utils/safeStorage.mjs";
 import { finishStorageReset, isStorageWriteBlocked } from "@/utils/storageReset.mjs";
@@ -301,6 +301,53 @@ watch(
   (enabled) => applyTraditionalChinese(enabled),
 );
 
+// 转场期间页脚（Footer / FooterLink）被 v-show="!loadingStatus" 收成 display:none，文档比最终矮一整个页脚；
+// VitePress 恰在这个时刻按 history.state.scrollPosition 恢复滚动，目标被截到当时的高度上限，之后没人再校正。
+// 幕布撤下后等文档长回目标高度，再瞬时落位一次。
+let stopScrollRestore = null;
+
+const settleScrollRestore = () => {
+  stopScrollRestore?.();
+  // 新页面导航时 scrollPosition 为 0，只有回退/前进才有值
+  const target = window.history.state?.scrollPosition;
+  if (typeof target !== "number" || target <= 1) return;
+
+  const deadline = performance.now() + 1200;
+  let raf = 0;
+  const stop = () => {
+    cancelAnimationFrame(raf);
+    window.removeEventListener("wheel", stop);
+    window.removeEventListener("touchmove", stop);
+    stopScrollRestore = null;
+  };
+  const step = () => {
+    // 高度还没长回来就落位，会撞上同一个上限，所以要等
+    if (document.documentElement.scrollHeight - window.innerHeight >= target - 1) {
+      stop();
+      if (Math.abs(window.scrollY - target) > 2) scrollTo(target, { immediate: true });
+      return;
+    }
+    if (performance.now() > deadline) {
+      stop();
+      return;
+    }
+    raf = requestAnimationFrame(step);
+  };
+
+  // 用户自己开始滚动就让位，别把他拽回去
+  window.addEventListener("wheel", stop, { passive: true });
+  window.addEventListener("touchmove", stop, { passive: true });
+  stopScrollRestore = stop;
+  raf = requestAnimationFrame(step);
+};
+
+watch(
+  () => loadingStatus.value,
+  (val) => {
+    if (!val) settleScrollRestore();
+  },
+);
+
 onMounted(() => {
   initLenis();
   initializeCursor();
@@ -386,6 +433,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  stopScrollRestore?.();
   offLenisScroll?.();
   offLenisScroll = null;
   calculateScroll.cancel?.();

@@ -73,11 +73,9 @@
 </template>
 
 <script setup>
-import { mainStore } from "@/store";
 import { formatTimestampAt, useClientNow } from "@/utils/useClientNow.mjs";
 import { normalizeList } from "@/utils/normalizeList.mjs";
 
-const store = mainStore();
 const router = useRouter();
 
 // 相对时间基于浏览器本地时钟实时计算
@@ -157,11 +155,6 @@ const toPost = (event, path) => {
 
   event.preventDefault();
 
-  // 记录滚动位置
-  if (typeof window !== "undefined") {
-    const scrollY = window.scrollY;
-    store.lastScrollY = scrollY;
-  }
   // 跳转文章
   router.go(path);
 };
