@@ -43,6 +43,7 @@
 <script setup>
 import { mainStore } from "@/store";
 import { getHitokoto } from "@/api";
+import { scrollTo } from "@/utils/lenis.mjs";
 
 const store = mainStore();
 const { theme } = useData();
@@ -182,7 +183,12 @@ function handleVisibilityChange() {
 function scrollToHome() {
   const bannerDom = document.getElementById("main-banner");
   if (!bannerDom) return;
-  scrollTo({ top: bannerDom.offsetHeight, behavior: "smooth" });
+  // 走 Lenis 而不是原生 window.scrollTo：桌面滚轮由 Lenis 接管，
+  // 两套滚动目标同时存在会互相拉扯
+  scrollTo(bannerDom.offsetHeight, {
+    duration: 1.15,
+    easing: (t) => 1 - 2 ** (-10 * t),
+  });
 }
 
 // 同步外部 store 的 bannerType

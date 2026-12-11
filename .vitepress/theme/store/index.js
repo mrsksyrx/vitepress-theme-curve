@@ -141,8 +141,6 @@ export const mainStore = defineStore("main", {
       fontSizePending: false,
       // 信息显示位置
       infoPosition: "fixed",
-      // 上次滚动位置
-      lastScrollY: 0,
       // 站点背景
       backgroundType: "patterns",
       // 第三方图片接口（非本站源），无 SRI 校验，内容与可用性由第三方控制，风险自担
@@ -224,8 +222,8 @@ export const mainStore = defineStore("main", {
       siteVersion: "V1.6",
       siteVersionDate: "2026.12.01",
       // 分支版本（自动递增）
-      branchVersion: 349,
-      branchBuildTime: "2026.12.01 16:05:25",
+      branchVersion: 362,
+      branchBuildTime: "2026.12.11 14:59:05",
     };
   },
   actions: {

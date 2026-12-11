@@ -28,16 +28,8 @@
   </div>
 </template>
 
-<script>
-// [B42] 模块级：组件随路由重挂载，实例级变量会丢，需跨实例记住最近列表页路径
-let lastListPath = null;
-</script>
-
 <script setup>
-// 上方普通 <script> 块的模块级声明合并后先于 import，import/first 会误报，故禁用
-/* eslint-disable import/first */
 import { mainStore } from "@/store";
-import { smoothScrolling } from "@/utils/helper";
 import { useDesktopAside } from "@/utils/useDesktopAside.mjs";
 import { usePostData } from "@/utils/usePostData.mjs";
 
@@ -152,11 +144,6 @@ const postData = computed(() => {
 });
 
 onMounted(() => {
-  // [B42] 非「返回同一列表」时清掉残留 lastScrollY，避免跨页被拽到旧位置
-  if (store.lastScrollY && lastListPath && lastListPath !== route.path) {
-    store.lastScrollY = 0;
-  }
-  lastListPath = route.path;
   updateCurrentPage();
   loadPostData();
   window.addEventListener("popstate", updateCurrentPage);
@@ -167,25 +154,6 @@ onBeforeUnmount(() => {
   window.removeEventListener("popstate", updateCurrentPage);
   window.removeEventListener("pagination-change", updateCurrentPage);
 });
-
-// 恢复滚动位置
-const restoreScrollY = (val) => {
-  if (typeof window === "undefined" || val) return false;
-  const scrollY = store.lastScrollY;
-  // [B42] 无记录时不做无谓 scrollTo（避免与 hash 补滚动竞态）
-  if (!scrollY) return false;
-  // [B42] 仅当回到保存滚动位置的同一列表页时才恢复
-  if (lastListPath && lastListPath !== route.path) {
-    store.lastScrollY = 0;
-    return false;
-  }
-  nextTick().then(() => {
-    // 平滑滚动
-    smoothScrolling(scrollY);
-    // 清除滚动位置
-    store.lastScrollY = 0;
-  });
-};
 
 // 监听加载结束
 watch(
@@ -202,11 +170,6 @@ watch(
 // 冷启动（刷新 / 直接输入 URL）时索引尚未就绪，clampPage 只做了下界校验；
 // 数据到达后 totalPages 才有真实值，此时才对越界页码做上界钳制（?page=99 → 末页）。
 watch(totalPages, () => updateCurrentPage());
-
-watch(
-  () => store.loadingStatus,
-  (val) => restoreScrollY(val),
-);
 </script>
 
 <style lang="scss" scoped>

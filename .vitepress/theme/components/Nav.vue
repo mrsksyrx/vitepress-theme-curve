@@ -1,6 +1,14 @@
 <template>
   <header class="main-header">
-    <nav :class="['main-nav', scrollData.direction, { top: scrollData.height === 0 }]">
+    <nav
+      ref="navRef"
+      :class="[
+        'main-nav',
+        scrollData.direction,
+        { top: scrollData.height === 0 },
+        { scrubbing: isScrubbing },
+      ]"
+    >
       <div class="nav-all">
         <!-- 导航栏左侧 -->
         <div class="left-nav">
@@ -152,6 +160,7 @@
 import { storeToRefs } from "pinia";
 import { mainStore } from "@/store";
 import { smoothScrolling, shufflePost, handleNavLink } from "@/utils/helper";
+import { onLenisScroll } from "@/utils/lenis.mjs";
 import { usePostData } from "@/utils/usePostData.mjs";
 import { useIsMobileLayout } from "@/utils/layout.js";
 import SearchModal from "@/components/Search.vue";
@@ -166,6 +175,36 @@ const { site, theme, frontmatter, page } = useData();
 
 // 标记 mobileOnly 的入口只在移动端侧栏出现
 const desktopNavItems = (items) => (items || []).filter((item) => !item.mobileOnly);
+
+// 顶部背景与模糊按滚动距离连续插值：把 0~1 的进度写进 --nav-p，由 CSS 用 calc 算，
+// 不再靠 .top 类名硬切（硬切只能配 0.3s 过渡，观感是一跳）。
+const NAV_FADE_RANGE = 120;
+const navRef = ref(null);
+// 前 120px 内每帧都在改 --nav-p，此时必须关掉过渡，否则过渡会追着每帧的值跑
+const isScrubbing = ref(true);
+let offNavScroll = null;
+let lastNavP = -1;
+
+const updateNavProgress = (scroll) => {
+  const y = Math.max(scroll, 0);
+  const p = Math.min(y / NAV_FADE_RANGE, 1);
+  isScrubbing.value = y < NAV_FADE_RANGE;
+  if (p === lastNavP) return;
+  // 变化太小且不在两端时跳过写入，避免每帧无效的样式更新
+  if (Math.abs(p - lastNavP) < 0.002 && p !== 0 && p !== 1) return;
+  lastNavP = p;
+  navRef.value?.style.setProperty("--nav-p", p.toFixed(3));
+};
+
+onMounted(() => {
+  offNavScroll = onLenisScroll(({ scroll }) => updateNavProgress(scroll));
+  updateNavProgress(window.scrollY);
+});
+
+onBeforeUnmount(() => {
+  offNavScroll?.();
+  offNavScroll = null;
+});
 
 // 移动端返回
 // 扩列卡/NFC 直达页：history.back 可能离开本站，固定回主页并换 home 图标
@@ -229,7 +268,16 @@ const goLink = (link) => {
     left: 0;
     width: 100vw;
     height: 60px;
+    // 0 = 顶部完全透明，1 = 常规不透明，由 --nav-p 每帧插值
+    --nav-p: 0;
     background: color-mix(in srgb, var(--main-card-background) 80%, transparent);
+    @supports (background-color: color-mix(in srgb, red 50%, transparent)) {
+      background-color: color-mix(
+        in srgb,
+        var(--main-card-background) calc(var(--nav-p) * 80%),
+        transparent
+      );
+    }
     transition:
       background-color 0.3s,
       backdrop-filter 0.3s;
@@ -245,15 +293,19 @@ const goLink = (link) => {
         color-mix(in srgb, var(--main-card-background) 30%, transparent),
         transparent
       );
+      opacity: var(--nav-p);
       pointer-events: none;
       transition: opacity 0.3s;
+    }
+    &.scrubbing {
+      transition: none;
+      &::after {
+        transition: none;
+      }
     }
     &.top {
       background: transparent;
       outline: 0px;
-      &::after {
-        opacity: 0;
-      }
     }
     &.top,
     &.up {

@@ -91,7 +91,7 @@
 import { storeToRefs } from "pinia";
 import { mainStore, initializeCursor, DEFAULT_FONT_SIZE } from "@/store";
 import { calculateScroll, specialDayGray } from "@/utils/helper";
-import { destroyLenis, initLenis } from "@/utils/lenis.mjs";
+import { destroyLenis, initLenis, onLenisScroll, scrollTo } from "@/utils/lenis.mjs";
 import { ensureGlobalFontsLoaded } from "@/utils/fontLoader.mjs";
 import { safeStorage } from "@/utils/safeStorage.mjs";
 import { finishStorageReset, isStorageWriteBlocked } from "@/utils/storageReset.mjs";
@@ -129,6 +129,7 @@ let importCheckTimer = null;
 // 保留同一 MediaQueryList 实例，卸载时才能移除 change 监听
 let colorSchemeMql = null;
 let cleanupCollapseCards = null;
+let offLenisScroll = null;
 
 //2025.06.12更新：在 Next.js 的服务端渲染过程中，应用会在服务器端先进行渲染
 //而在服务器端的 JavaScript 环境中，并没有浏览器提供的 window 对象。
@@ -300,6 +301,53 @@ watch(
   (enabled) => applyTraditionalChinese(enabled),
 );
 
+// 转场期间页脚（Footer / FooterLink）被 v-show="!loadingStatus" 收成 display:none，文档比最终矮一整个页脚；
+// VitePress 恰在这个时刻按 history.state.scrollPosition 恢复滚动，目标被截到当时的高度上限，之后没人再校正。
+// 幕布撤下后等文档长回目标高度，再瞬时落位一次。
+let stopScrollRestore = null;
+
+const settleScrollRestore = () => {
+  stopScrollRestore?.();
+  // 新页面导航时 scrollPosition 为 0，只有回退/前进才有值
+  const target = window.history.state?.scrollPosition;
+  if (typeof target !== "number" || target <= 1) return;
+
+  const deadline = performance.now() + 1200;
+  let raf = 0;
+  const stop = () => {
+    cancelAnimationFrame(raf);
+    window.removeEventListener("wheel", stop);
+    window.removeEventListener("touchmove", stop);
+    stopScrollRestore = null;
+  };
+  const step = () => {
+    // 高度还没长回来就落位，会撞上同一个上限，所以要等
+    if (document.documentElement.scrollHeight - window.innerHeight >= target - 1) {
+      stop();
+      if (Math.abs(window.scrollY - target) > 2) scrollTo(target, { immediate: true });
+      return;
+    }
+    if (performance.now() > deadline) {
+      stop();
+      return;
+    }
+    raf = requestAnimationFrame(step);
+  };
+
+  // 用户自己开始滚动就让位，别把他拽回去
+  window.addEventListener("wheel", stop, { passive: true });
+  window.addEventListener("touchmove", stop, { passive: true });
+  stopScrollRestore = stop;
+  raf = requestAnimationFrame(step);
+};
+
+watch(
+  () => loadingStatus.value,
+  (val) => {
+    if (!val) settleScrollRestore();
+  },
+);
+
 onMounted(() => {
   initLenis();
   initializeCursor();
@@ -362,8 +410,9 @@ onMounted(() => {
   }
   // 折叠卡片动画
   cleanupCollapseCards = initCollapseCards();
-  // 滚动监听
-  window.addEventListener("scroll", calculateScroll);
+  // 滚动监听：统一走 Lenis 订阅，桌面滚轮由 Lenis 驱动时也能拿到逐帧位置
+  offLenisScroll = onLenisScroll(({ scroll }) => calculateScroll(scroll));
+  calculateScroll(window.scrollY);
   // 右键监听
   window.addEventListener("contextmenu", openRightMenu);
   // 复制监听
@@ -384,10 +433,13 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  stopScrollRestore?.();
+  offLenisScroll?.();
+  offLenisScroll = null;
+  calculateScroll.cancel?.();
   destroyLenis();
   cleanupCollapseCards?.();
   cleanupCollapseCards = null;
-  window.removeEventListener("scroll", calculateScroll);
   window.removeEventListener("contextmenu", openRightMenu);
   window.removeEventListener("copy", copyTip);
   colorSchemeMql?.removeEventListener("change", changeSiteThemeType);
