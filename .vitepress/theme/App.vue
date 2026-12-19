@@ -23,10 +23,13 @@
       <Page v-else-if="!page.isNotFound" />
     </template>
   </main>
+  <!-- 页脚三块只在历史跳转的半透明渐变幕布期间隐藏（curtainCovering），不要随 loadingStatus 隐藏：
+       普通转场隐藏会让文档高度骤减，滚动位置被钳到新上限，旧页面先上跳一截；
+       而渐变幕布是半透明的，若露着页脚会看到换页闪现 -->
   <!-- 页脚 -->
-  <FooterLink v-show="!loadingStatus" :showBar="isPostPage && !page.isNotFound" />
+  <FooterLink v-show="!curtainCovering" :showBar="isPostPage && !page.isNotFound" />
   <!-- 页脚框外致谢 -->
-  <div v-show="!loadingStatus" class="footer-credit">
+  <div v-show="!curtainCovering" class="footer-credit">
     本站的诞生离不开上游作者的开源贡献。在此感谢他（她）们。本站遵循
     <a href="https://opensource.org/license/mit" target="_blank" rel="noopener noreferrer"
       ><strong>MIT</strong></a
@@ -40,7 +43,7 @@
     >
     。
   </div>
-  <Footer v-show="!loadingStatus" />
+  <Footer v-show="!curtainCovering" />
   <!-- 悬浮菜单 -->
   <Teleport to="body">
     <!-- 左侧菜单 -->

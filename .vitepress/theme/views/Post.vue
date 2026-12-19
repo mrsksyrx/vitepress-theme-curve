@@ -482,10 +482,13 @@ onBeforeUnmount(() => {
     font-size: 18px;
     opacity: 0.75;
   }
-  &:hover {
-    color: var(--main-color);
-    border-color: var(--main-color);
-    background-color: var(--main-color-bg);
+  // 仅真实悬停设备生效：触屏按住会触发粘滞 :hover，背景会变成近透明的主色浅底
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      color: var(--main-color);
+      border-color: var(--main-color);
+      background-color: var(--main-color-bg);
+    }
   }
   &:active {
     transform: scale(0.95);
