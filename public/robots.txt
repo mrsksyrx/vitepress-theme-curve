@@ -1,8 +1,37 @@
-User-agent: *
+# 仅放行搜索引擎爬虫与 Algolia Crawler；其余未列出的爬虫（AI 训练、采集器等）一律拒绝。
+# 同一组内多个 User-agent 共享一份规则，行间不能有空行。
+
+# 搜索引擎
+User-agent: Googlebot
+User-agent: Googlebot-Image
+User-agent: Googlebot-News
+User-agent: Bingbot
+User-agent: Baiduspider
+User-agent: Baiduspider-image
+User-agent: YandexBot
+User-agent: DuckDuckBot
+User-agent: Applebot
+User-agent: Sogou web spider
+User-agent: Sogou Pic Spider
+User-agent: 360Spider
+User-agent: YisouSpider
+User-agent: PetalBot
 Allow: /
-Allow: /pages/
-Allow: /posts/
-Disallow: /redirect.html
+Disallow: /api/
 Disallow: /redirect
+Disallow: /page/1$
+Disallow: /pages$
+
+# Algolia 站内搜索索引
+User-agent: Algolia Crawler
+Allow: /
+Disallow: /api/
+Disallow: /redirect
+Disallow: /page/1$
+Disallow: /pages$
+
+# 其余所有爬虫
+User-agent: *
+Disallow: /
 
 Sitemap: https://sgexilq.com/sitemap.xml
