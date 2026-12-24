@@ -191,11 +191,15 @@
           的开源贡献
         </p>
         <p class="text">
-          本站遵循
+          本站原创部分采用
+          <a href="https://github.com/the-shop/mitnc" target="_blank" rel="noopener noreferrer"
+            ><strong>MITNC-1.0</strong></a
+          >
+          协议、上游部分遵循
           <a href="https://opensource.org/license/mit" target="_blank" rel="noopener noreferrer"
             ><strong>MIT</strong></a
           >
-          协议<a
+          协议 <a
             href="https://github.com/mrsksyrx/vitepress-theme-curve"
             target="_blank"
             rel="noopener noreferrer"

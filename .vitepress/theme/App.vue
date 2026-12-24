@@ -30,7 +30,11 @@
   <FooterLink v-show="!curtainCovering" :showBar="isPostPage && !page.isNotFound" />
   <!-- 页脚框外致谢 -->
   <div v-show="!curtainCovering" class="footer-credit">
-    本站的诞生离不开上游作者的开源贡献。在此感谢他（她）们。本站遵循
+    本站的诞生离不开上游作者的开源贡献。在此感谢他（她）们。本站原创部分采用
+    <a href="https://github.com/the-shop/mitnc" target="_blank" rel="noopener noreferrer"
+      ><strong>MITNC-1.0</strong></a
+    >
+    协议、上游部分遵循
     <a href="https://opensource.org/license/mit" target="_blank" rel="noopener noreferrer"
       ><strong>MIT</strong></a
     >
@@ -41,7 +45,7 @@
       rel="noopener noreferrer"
       ><strong>开源</strong></a
     >
-    。
+    。<br>MIT + <b>NO CLAUDE</b> ( MITNC-1.0 LICENSE )
   </div>
   <Footer v-show="!curtainCovering" />
   <!-- 悬浮菜单 -->

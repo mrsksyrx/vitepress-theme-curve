@@ -30,6 +30,14 @@ Disallow: /redirect
 Disallow: /page/1$
 Disallow: /pages$
 
+# MITNC-1.0 排除方（Anthropic, PBC）的爬虫
+User-agent: ClaudeBot
+User-agent: Claude-Web
+User-agent: Claude-User
+User-agent: Claude-SearchBot
+User-agent: anthropic-ai
+Disallow: /
+
 # 其余所有爬虫
 User-agent: *
 Disallow: /

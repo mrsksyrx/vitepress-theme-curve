@@ -44,7 +44,7 @@
 - **工具链**：改进 ESLint、TypeScript、Prettier 和包管理配置。
 - **安全加固**：修复外链跳转、URL 编码、配置持久化和敏感信息处理方面的问题。
 - **内容资源**：替换默认 Logo、图标和友链资源，增加本地字体和站点专属内容。
-- **许可证**：将错误的 AGPL v3 许可修正为 MIT。
+- **许可证**：上游代码保留 MIT 许可，本站原创的修改与新增代码采用 MITNC-1.0（MIT + NO CLAUDE）许可。
 
 ## 目录结构
 
@@ -657,13 +657,16 @@ npx tsc --noEmit
 
 - 站点文章版权归**各自作者**所有，不因收录在本仓库而改变。
 - 若你是某篇文章的权利人并希望其被移除，请通过 [GitHub Issues](https://github.com/imsyy/vitepress-theme-curve/issues) 联系维护者。
-- 代码部分以仓库根的 [MIT License](LICENSE) 授权，**该授权不适用于站点文章内容**。
+- 代码部分采用分层授权：上游主题代码及相关衍生部分以仓库根的 [MIT License](LICENSE) 授权；本站原创的修改与新增代码以 [MITNC-1.0（MIT + NO CLAUDE）](LICENSE-MITNC) 授权。**以上代码授权均不适用于站点文章内容**。
 
 ## 致谢与许可
 
 - 主题源自 [imsyy/vitepress-theme-curve](https://github.com/imsyy/vitepress-theme-curve)，感谢上游作者 [imsyy](https://imsyy.top) 的开源工作。
 - 基于 [VitePress](https://vitepress.dev/zh/) 与 [Vue 3](https://vuejs.org/) 构建。
-- 代码以 [MIT License](LICENSE) 授权。
+- 代码采用分层授权：
+  - 上游主题代码及相关衍生部分以 [MIT License](LICENSE) 授权；
+  - 本站原创的修改与新增代码以 [MITNC-1.0（MIT + NO CLAUDE）](LICENSE-MITNC) 授权。该许可在 MIT 式宽松条款的基础上，将 Anthropic, PBC 及其关联方排除在授权范围之外，属于 source-available 许可，并非 OSI 认可的开源许可证。
+- 站点文章内容不适用上述代码许可，版权归各自作者所有。
 
 <div align="center">
 

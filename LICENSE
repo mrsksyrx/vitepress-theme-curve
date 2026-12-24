@@ -1,3 +1,17 @@
+This repository is licensed in layers:
+
+- Upstream theme code and its derivatives (vitepress-theme-curve, originally by
+  imsyy and upstream contributors) are licensed under the MIT License,
+  reproduced in full below.
+- Original modifications and additions by 泠酱 (mrsksyrx) are licensed under the
+  MIT + NO CLAUDE License (MITNC-1.0); see LICENSE-MITNC.
+- Site articles and other site content are NOT covered by either code license;
+  they remain the property of their respective authors (see pages/cc.md).
+
+The upstream MIT License text follows.
+
+--------------------------------------------------------------------------------
+
 MIT License
 
 Copyright (c) 2024 imsyy

@@ -8,7 +8,7 @@
   "github": "https://github.com/imsyy/vitepress-theme-curve",
   "blog": "https://blog.imsyy.top",
   "repository": "github:imsyy/vitepress-theme-curve",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "engines": {
     "node": ">=20",
     "pnpm": ">=10"
