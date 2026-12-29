@@ -21,8 +21,6 @@ hideHome: true
 （líng'shī'chén）  
 可以叫我诗尘、泠泠、泠酱…怎么样都可以啦
 
-但是请不要使用男性代称，谢谢qwq
-
 ### 标识
 
 **SGeXiLQ**
@@ -57,7 +55,7 @@ PJSK / EndField / **maimaiDX** / Minecraft / STEAM
 <a href="https://space.bilibili.com/605473" target="_blank" rel="noopener noreferrer" style="color: var(--main-color)"><strong>霾大</strong></a>
 /
 <a href="https://space.bilibili.com/393416910" target="_blank" rel="noopener noreferrer" style="color: var(--main-color)"><strong>雷子</strong></a>  
-DECO / 小绵羊  
+DECO*27 / 小绵羊magens  
 奥利安多幻想曲 / Mara_然 / 彼岸的栗子 / MaxXSoft
 
 ### 推
@@ -85,15 +83,59 @@ DECO / 小绵羊
 ### 认同与取向
 
 跨女（MtF）  
-双性恋
+**跨女不是男娘，更不是男同，跨女就是女**
+
+双性恋  
+不过可能更偏向女同  
+~~纯0（P）~~
+
+::: collapse 解释
+
+**跨女（全称“跨性别女性”，MtF）**  
+简单来说就是出生时生理性别为男性，但内心真正认同自己是女性的人。很多时候，她们只是觉得自己出生时拿错了“身体剧本”，内心的情感、审美和自我认知本身就是女孩子。为了贴近真实的自己，有些跨女会改变穿搭、留长发、使用女性名字，也有一部分人会通过医疗手段调整外貌和身体；但无论是否做过手术或走到哪一步，只要内心认同自己是女性，她就是女孩子。
+
+**双性恋（Bisexual）**  
+简单来说就是既可能喜欢男性，也可能喜欢女性的人。这种喜欢不一定非要“五五开”，比如有的人可能更常对男生心动、偶尔被女生吸引，这也完全算；而且就像大家一样，他们在恋爱中通常也是一对一的，不会同时谈两个，哪怕正在和异性谈恋爱，也依然可以是双性恋，因为他们只是恰好被眼前这个人的性格和感觉打动了，性别本身并不是限制心动的门槛。
+
+**女同（全称“女同性恋”，Lesbian）**  
+简单来说就是自我认同为女性，且只对女性产生浪漫好感或吸引的人。就像异性恋女生会对男生心动一样，女同女生也会因为另一个女孩子的温柔、性格或灵魂而脸红心跳，想要和她谈恋爱、彼此陪伴。在恋爱关系里，女同之间没有固定的“谁当男生、谁当女生”的模式，大家都是两个相互喜欢的女孩子，可以都很甜美，也可以一方更飒爽、一方更温柔，或者随时互换角色，最核心的只是“两个女生相爱”而已。
+
+**纯0（P）**  
+在中文的 LGBTQ+ 语境里，“纯 0（P）”其实是把两个圈子的常见词揉在一起用了：“P”就是女同文化里气质偏甜美、温柔、女性化的一方，而“0”多用于泛指亲密关系中更偏向“接受、被引导、被照顾”的角色（和主动方“1”相对）。把它们放在一起说“纯 0（P）”，通常就是指外在风格和气质比较软萌甜美，并且在恋爱和亲密关系里，始终偏好被宠爱、被主动呵护、作为接受方的女孩子，不会和对方互换角色。
+
+以上内容来源于 **极其猫（Gemini）**
+
+:::
+
+::: collapse 补充
+
+**男娘首先是男的**  
+所以说不建议男娘进行HRT，但如果你是跨女那就不一样了。我甚至见过歧视跨女的男娘，而且不少
+
+**男娘一般都认为自己是高贵顺直男，最反跨**最喜欢说“什么都行但不要吃药”的就是男娘  
+**男娘根本体会不到跨女的困境**，对他们来说女性化不过是一种癖好和选择，他们认为只要想随时都可以回去当顺直男，而**跨女根本没有选择的余地**  
+**男娘也没有性别错位的体验 不会因为GD产生精神问题 很难共情跨女的痛苦**
+
+男娘觉得自己是最漂亮可以定义美的主导权，而且可以想美就美、不想美立刻顺直回去的一种男性圈子推崇的“阿尔法男性”，不追求任何男性气质的束缚，深刻揭露了男性对女性所有要求本质上是对男性审美和欣赏，一旦女性和男娘一样那就立刻人生完蛋因为内在不是顺直男会被立刻打压自我意识然后受到各种侵害  
+**男娘根根本本上就是男人，没有女性困境**。就是打扮的很漂亮的受到不想了解真实女性的男人追捧的女性符号。这也深层次说明了，**结构性厌女。男娘主体性比跨女高很多，因为是男人可以是直男可以是gay但绝不会是女人。这种定义掌控美丽的权力恰恰是顺男特权，外表女性内核顺男是社会最鼓励的也是最深厌女**
+
+摘录自
+<a href="https://x.com/KagurazakaChiwa" target="_blank" rel="noopener noreferrer" style="color: var(--main-color)"><strong>@KagurazakaChiwa</strong></a> / 
+<a href="https://x.com/UmizuKi233" target="_blank" rel="noopener noreferrer" style="color: var(--main-color)"><strong>@UmizuKi233</strong></a> / 
+<a href="https://x.com/grace96832132" target="_blank" rel="noopener noreferrer" style="color: var(--main-color)"><strong>@grace96832132</strong></a>
+
+
+:::
 
 ### MtF相关
 
-**高一休学｜175cm / 64kg**
+**高一休学｜175cm / 65kg**
 
 2026.10.5 开始HRT（持证含糖）  
 小证日期 2026.6.19  
 DIY HRT 2026.5.10-2026.6.22
+
+或许可以算是尝试RLE的开始 2026.11.14
 
 ### 雷点
 
@@ -102,6 +144,10 @@ DIY HRT 2026.5.10-2026.6.22
 
 **大众雷**  
 辱女 / 虾龟毛 / 骨科
+
+**个人雷点**  
+鉴证  
+叫错性别
 
 ::: collapse 解释
 
@@ -174,7 +220,7 @@ QQ：<a href="https://myat-qq.20091010.xyz" target="_blank" rel="noopener norefe
 Email：<a href="mailto:hi@sgexilq.com" target="_blank" rel="noopener noreferrer" style="color: var(--main-color)"><strong>hi@sgexilq.com</strong></a>
 /
 <a href="mailto:sgexilq@qq.com" target="_blank" rel="noopener noreferrer" style="color: var(--main-color)"><strong>sgexilq@qq.com</strong></a>  
-Twitter：<a href="https://myat-twitter.20091010.xyz" target="_blank" rel="noopener noreferrer" style="color: var(--main-color)"><strong>@mrsksyrx_xl</strong></a>  
+Twitter：<a href="https://myat-twitter.20091010.xyz" target="_blank" rel="noopener noreferrer" style="color: var(--main-color)"><strong>@mrsksyrx_xl</strong></a>（注意场合）  
 Telegram：<a href="https://myat-telegram.20091010.xyz" target="_blank" rel="noopener noreferrer" style="color: var(--main-color)"><strong>@mrsksyrx</strong></a>
 
 ### 更多
@@ -183,9 +229,16 @@ Github：<a href="https://myat-github.20091010.xyz" target="_blank" rel="noopene
 STEAM：<a href="https://myat-steam.20091010.xyz" target="_blank" rel="noopener noreferrer" style="color: var(--main-color)"><strong>泠酱</strong></a>  
 Bilibili：<a href="https://myat-bilibili.20091010.xyz" target="_blank" rel="noopener noreferrer" style="color: var(--main-color)"><strong>泠诗尘</strong></a>  
 网易云音乐：<a href="https://myat-neteasecloudmusic.20091010.xyz" target="_blank" rel="noopener noreferrer" style="color: var(--main-color)"><strong>泠诗尘</strong></a>  
-小黑盒：<a href="https://myat-heybox.20091010.xyz" target="_blank" rel="noopener noreferrer" style="color: var(--main-color)"><strong>泠诗尘</strong></a>  
+小黑盒：<a href="https://myat-heybox.20091010.xyz" target="_blank" rel="noopener noreferrer" style="color: var(--main-color)"><strong>泠诗尘</strong></a>
+
+::: collapse 更多不常用平台
+
 小红书：<a href="https://myat-rednote.20091010.xyz" target="_blank" rel="noopener noreferrer" style="color: var(--main-color)"><strong>泠诗尘</strong></a>  
-抖音：<a href="https://myat-douyin.20091010.xyz" target="_blank" rel="noopener noreferrer" style="color: var(--main-color)"><strong>泠诗尘</strong></a>
+抖音：<a href="https://myat-douyin.20091010.xyz" target="_blank" rel="noopener noreferrer" style="color: var(--main-color)"><strong>泠诗尘</strong></a>  
+闲鱼：<a href="https://m.tb.cn/h.jAoGSAs?tk=KB646sbjXaW" target="_blank" rel="noopener noreferrer" style="color: var(--main-color)"><strong>泠诗尘酱</strong></a>  
+Duolingo：<a href="https://www.duolingo.cn/profile/SGeXiLQ?via=share_profile_link" target="_blank" rel="noopener noreferrer" style="color: var(--main-color)"><strong>泠诗尘</strong></a>  
+Bluesky：<a href="https://bsky.app/profile/bluesky.mrsksyrx.top" target="_blank" rel="noopener noreferrer" style="color: var(--main-color)"><strong>@bluesky.mrsksyrx.top</strong></a>
+:::
 
 ### 标识
 
