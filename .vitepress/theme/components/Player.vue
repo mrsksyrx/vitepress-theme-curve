@@ -307,33 +307,45 @@ const createTimeoutSignal = (ms) => {
 };
 
 const resolveCache = new Map();
+const inFlightResolves = new Map();
 const RESOLVE_CACHE_TTL = 30 * 1000;
 const resolveAudioUrl = async (rawUrl) => {
   if (!rawUrl) return rawUrl;
   const cached = resolveCache.get(rawUrl);
   if (cached && cached.expires > Date.now()) return cached.value;
   resolveCache.delete(rawUrl);
-  let resolved = String(rawUrl).replace(/^http:\/\//i, "https://");
-  try {
-    const res = await fetch(
-      `/api/music-url?url=${encodeURIComponent(rawUrl)}&server=${encodeURIComponent(server || "")}`,
-      {
-        signal: createTimeoutSignal(8000),
-      },
-    );
-    if (res.ok) {
-      const data = await res.json();
-      if (data?.url && isSafeResolvedAudioUrl(data.url)) {
-        resolved = data.url;
-      } else if (data?.url) {
-        console.warn("音频直链解析返回无效地址，使用回退地址");
+  // 同一首歌的预解析和 customAudioType 可能同时触发，合并为一个请求。
+  if (inFlightResolves.has(rawUrl)) return inFlightResolves.get(rawUrl);
+
+  const task = (async () => {
+    let resolved = String(rawUrl).replace(/^http:\/\//i, "https://");
+    try {
+      const res = await fetch(
+        `/api/music-url?url=${encodeURIComponent(rawUrl)}&server=${encodeURIComponent(server || "")}`,
+        {
+          signal: createTimeoutSignal(8000),
+        },
+      );
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.url && isSafeResolvedAudioUrl(data.url)) {
+          resolved = data.url;
+          resolveCache.set(rawUrl, { value: resolved, expires: Date.now() + RESOLVE_CACHE_TTL });
+          return resolved;
+        }
+        if (data?.url) console.warn("音频直链解析返回无效地址，使用回退地址");
       }
+    } catch (e) {
+      console.warn("解析音频直链失败，回退原始地址：", e);
     }
-  } catch (e) {
-    console.warn("解析音频直链失败，回退原始地址：", e);
-  }
-  resolveCache.set(rawUrl, { value: resolved, expires: Date.now() + RESOLVE_CACHE_TTL });
-  return resolved;
+    // 只缓存已验证的直链。解析服务的一次超时或 5xx 不能变成 30 秒的“负缓存”，
+    // 否则重试、预解析和下一次切到这首歌都会继续拿到无法播放的重定向地址。
+    return resolved;
+  })().finally(() => {
+    inFlightResolves.delete(rawUrl);
+  });
+  inFlightResolves.set(rawUrl, task);
+  return task;
 };
 
 // 用户交互后备：浏览器阻止自动播放时，等待用户首次交互后播放
@@ -485,6 +497,8 @@ const initAPlayer = async (list, requestId) => {
     // 里清掉那个 2 秒自动切歌定时器的，手动切歌能力保持完好。
     let consecutiveAudioErrors = 0;
     player.value?.on("error", () => {
+      // 签名直链可能提前失效，或 CDN 节点偶发返回错误；丢弃缓存，下次重新向解析接口取址。
+      resolveCache.clear();
       consecutiveAudioErrors += 1;
       if (consecutiveAudioErrors >= 3 && player.value) {
         player.value.events?.trigger?.("listswitch", { index: player.value.list.index });

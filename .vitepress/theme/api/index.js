@@ -80,6 +80,34 @@ export const getSiteInfo = async (url) => {
  */
 export const getMusicList = async (url, id, server = "netease", type = "playlist") => {
   const ids = Array.isArray(id) ? id : [id];
+  const fetchWithRetry = async (requestUrl) => {
+    for (let attempt = 0; ; attempt += 1) {
+      const controller = new AbortController();
+      // 上游偶发卡住时，无超时的 fetch 会让 Promise.allSettled 永远不结束，播放器停在未初始化状态。
+      const timer = setTimeout(() => controller.abort(), 7000);
+      try {
+        const r = await fetch(requestUrl, { signal: controller.signal });
+        if (r.ok) return await r.json();
+        const error = new Error(`HTTP ${r.status}`);
+        error.status = r.status;
+        throw error;
+      } catch (error) {
+        // 4xx（408/429 除外）和格式错误重试也没有意义；网络抖动、超时及 5xx 最多重试一次。
+        const definitelyBad =
+          error instanceof SyntaxError ||
+          (error.status >= 400 &&
+            error.status < 500 &&
+            error.status !== 408 &&
+            error.status !== 429);
+        if (definitelyBad || attempt >= 1) throw error;
+        await new Promise((resolve) => {
+          setTimeout(resolve, 400);
+        });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+  };
   // allSettled：单个 id 失败（404/非 JSON）不应拖垮整份歌单，保留成功的条目
   const results = await Promise.allSettled(
     ids.map((pid) => {
@@ -87,10 +115,7 @@ export const getMusicList = async (url, id, server = "netease", type = "playlist
       requestUrl.searchParams.set("server", String(server));
       requestUrl.searchParams.set("type", String(type));
       requestUrl.searchParams.set("id", String(pid));
-      return fetch(requestUrl).then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
-      });
+      return fetchWithRetry(requestUrl);
     }),
   );
   const merged = results
