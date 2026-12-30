@@ -221,9 +221,9 @@ export const mainStore = defineStore("main", {
       // 站点版本信息（运行时覆盖，用于关于本站页面）
       siteVersion: "V1.6",
       siteVersionDate: "2026.12.01",
-      // 分支版本（自动递增）
-      branchVersion: 362,
-      branchBuildTime: "2026.12.11 14:59:05",
+      // 分支版本
+      branchVersion: 375,
+      branchBuildTime: "2026.12.30 14:53:11",
     };
   },
   actions: {
