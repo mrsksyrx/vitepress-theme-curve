@@ -123,7 +123,8 @@ export default withPwa(
       lineNumbers: true,
       toc: { level: [1, 2, 3] },
       image: {
-        lazyLoading: true,
+        // VitePress 2 renamed lazyLoading to lazyLoad.
+        lazyLoad: true,
       },
       config: (md) => markdownConfig(md, themeConfig),
     },
@@ -165,12 +166,7 @@ export default withPwa(
     },
     // transformHtml
     transformHtml: (html) => {
-      // VitePress 1.6.4 emits an empty vp-icons.css preload for custom themes.
-      const withoutEmptyIconPreload = html.replace(
-        /\s*<link rel="preload stylesheet" href="\/vp-icons\.css" as="style">/,
-        "",
-      );
-      return jumpRedirect(withoutEmptyIconPreload, themeConfig);
+      return jumpRedirect(html, themeConfig);
     },
     // buildEnd
     buildEnd: async (config) => {
@@ -434,8 +430,7 @@ export default withPwa(
       resolve: {
         // 配置路径别名
         alias: {
-          // eslint-disable-next-line no-undef
-          "@": path.resolve(__dirname, "./theme"),
+          "@": path.resolve(import.meta.dirname, "./theme"),
         },
       },
       css: {
@@ -465,7 +460,7 @@ export default withPwa(
       // 注册逻辑由 .vitepress/theme/index.mjs 接管，便于清除数据后跳过一次重装
       injectRegister: false,
 
-      workbox: {
+      generateSW: {
         clientsClaim: true,
         skipWaiting: true,
         cleanupOutdatedCaches: true,
@@ -603,7 +598,7 @@ export default withPwa(
         // 预缓存构建产物：不再预缓存 HTML/JSON，
         // 否则 Workbox precache 路由会优先于上面的网络优先路由，刷新仍读旧内容。
         globPatterns: ["**/*.{js,css,ico,png,jpg,jpeg,gif,svg,woff2,ttf}"],
-        globIgnores: ["**/vp-icons.css", "**/sitemap.xml", "**/rss.xml"],
+        globIgnores: ["**/sitemap.xml", "**/rss.xml"],
         // 排除路径
         navigateFallbackDenylist: [
           /^\/sitemap.xml$/,

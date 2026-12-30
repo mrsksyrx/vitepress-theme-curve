@@ -455,7 +455,7 @@ VITE_BETTER_STACK_STATUS_PAGE_URL=
 
 ### 环境要求
 
-- Node.js 20 或更高版本
+- Node.js 22.14 或更高版本
 - pnpm 10 或更高版本
 - 建议使用 Git 管理项目版本
 

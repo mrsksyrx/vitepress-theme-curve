@@ -66,7 +66,7 @@ const Theme = {
       // 返回 Promise，VitePress 会等它 resolve 后再换页，确保幕布已经盖满
       return routeChange("before", to);
     };
-    router.onAfterRouteChanged = (to) => {
+    router.onAfterRouteChange = (to) => {
       if (isInitialRoute) {
         isInitialRoute = false;
       } else {
