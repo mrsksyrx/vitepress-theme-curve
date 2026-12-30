@@ -126,39 +126,80 @@ const AMAP_CITY_MAP = {
   台北: "Taipei",
 };
 
-const withTimeout = (promise, timeout = 8000) => {
-  let timer;
-  return Promise.race([
-    promise,
-    new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new Error("天气请求超时")), timeout);
-    }),
-  ]).finally(() => clearTimeout(timer));
+const REQUEST_TIMEOUT = 8000;
+
+const createAbortError = () => {
+  const error = new Error("天气请求已取消");
+  error.name = "AbortError";
+  return error;
 };
 
-const getPosition = () =>
+const throwIfAborted = (signal) => {
+  if (signal?.aborted) throw signal.reason ?? createAbortError();
+};
+
+// 每次请求使用独立的子控制器：超时只中止当前数据源，组件卸载或刷新切换则中止整条链路。
+const withTimeout = async (request, timeout, signal) => {
+  throwIfAborted(signal);
+
+  const controller = new AbortController();
+  let didTimeout = false;
+  const abortFromParent = () => controller.abort(signal.reason);
+  signal?.addEventListener("abort", abortFromParent, { once: true });
+  const timer = setTimeout(() => {
+    didTimeout = true;
+    controller.abort();
+  }, timeout);
+
+  try {
+    return await request(controller.signal);
+  } catch (error) {
+    if (didTimeout) throw new Error("天气请求超时");
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", abortFromParent);
+  }
+};
+
+const getPosition = (signal) =>
   new Promise((resolve) => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
+    if (typeof navigator === "undefined" || !navigator.geolocation || signal?.aborted) {
       resolve(null);
       return;
     }
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        resolve({
-          lat: position.coords.latitude,
-          lon: position.coords.longitude,
-        });
-      },
-      () => resolve(null),
-      { timeout: 5000, maximumAge: 600000 },
-    );
+
+    let settled = false;
+    const finish = (position) => {
+      if (settled) return;
+      settled = true;
+      signal?.removeEventListener("abort", onAbort);
+      resolve(
+        position
+          ? {
+              lat: position.coords.latitude,
+              lon: position.coords.longitude,
+            }
+          : null,
+      );
+    };
+    const onAbort = () => finish(null);
+    signal?.addEventListener("abort", onAbort, { once: true });
+    navigator.geolocation.getCurrentPosition(finish, () => finish(null), {
+      timeout: 5000,
+      maximumAge: 600000,
+    });
   });
 
 // IP 定位只依赖高德；失败时返回 null，让数据源继续使用自己的兜底能力
-const getIpLocation = async () => {
+const getIpLocation = async (signal) => {
   if (!AMAP_KEY) return null;
   try {
-    const data = await withTimeout(getAdcode(AMAP_KEY));
+    const data = await withTimeout(
+      (requestSignal) => getAdcode(AMAP_KEY, requestSignal),
+      REQUEST_TIMEOUT,
+      signal,
+    );
     if (!data?.adcode && !data?.city) return null;
     return {
       city: data.city || null,
@@ -166,13 +207,14 @@ const getIpLocation = async () => {
       lat: null,
       lon: null,
     };
-  } catch {
+  } catch (error) {
+    if (signal?.aborted) throw error;
     return null;
   }
 };
 
 // 根据定位方式获取城市信息；定位失败不直接终止天气请求
-const getCityInfo = async () => {
+const getCityInfo = async (signal) => {
   const mode = store.weatherLocationMode;
 
   if (mode === "manual") {
@@ -185,13 +227,13 @@ const getCityInfo = async () => {
   }
 
   if (mode === "satellite") {
-    const position = await getPosition();
+    const position = await getPosition(signal);
     if (position) {
       return { city: null, adcode: null, ...position };
     }
   }
 
-  const ipLocation = await getIpLocation();
+  const ipLocation = await getIpLocation(signal);
   return (
     ipLocation || {
       city: store.weatherProvider === "amap" ? null : DEFAULT_CITY,
@@ -207,12 +249,16 @@ const toEnglishCity = (name) => {
   return AMAP_CITY_MAP[name] || AMAP_CITY_MAP[normalized] || name || "";
 };
 
-const fetchWttr = async (location) => {
+const fetchWttr = async (location, signal) => {
   const query =
     location.lat != null && location.lon != null
       ? `~${location.lat},${location.lon}`
       : toEnglishCity(location.city);
-  const data = await withTimeout(getWeatherWttr(query));
+  const data = await withTimeout(
+    (requestSignal) => getWeatherWttr(query, requestSignal),
+    REQUEST_TIMEOUT,
+    signal,
+  );
   const current = data?.current_condition?.[0];
   if (!current) throw new Error("wttr.in 返回数据为空");
   const nearestCity = data?.nearest_area?.[0]?.areaName?.[0]?.value;
@@ -225,23 +271,35 @@ const fetchWttr = async (location) => {
   };
 };
 
-const fetchOpenMeteo = async (location) => {
+const fetchOpenMeteo = async (location, signal) => {
   let coordinates = location;
   let geocodedCity = null;
 
   if (coordinates.lat == null || coordinates.lon == null) {
     if (!coordinates.city) throw new Error("Open-Meteo 缺少城市或坐标");
-    coordinates = await withTimeout(getOpenMeteoCoords(coordinates.city));
+    coordinates = await withTimeout(
+      (requestSignal) => getOpenMeteoCoords(coordinates.city, requestSignal),
+      REQUEST_TIMEOUT,
+      signal,
+    );
     geocodedCity = coordinates.city;
   }
 
-  const data = await withTimeout(getWeatherOpenMeteo(coordinates.lat, coordinates.lon));
+  const data = await withTimeout(
+    (requestSignal) => getWeatherOpenMeteo(coordinates.lat, coordinates.lon, requestSignal),
+    REQUEST_TIMEOUT,
+    signal,
+  );
   const current = data?.current;
   if (!current) throw new Error("Open-Meteo 返回数据为空");
 
   let city = location.city || geocodedCity;
   if (!city && location.lat != null && location.lon != null) {
-    city = await getCityByCoords(location.lat, location.lon);
+    city = await withTimeout(
+      (requestSignal) => getCityByCoords(location.lat, location.lon, requestSignal),
+      REQUEST_TIMEOUT,
+      signal,
+    );
   }
 
   return {
@@ -253,14 +311,18 @@ const fetchOpenMeteo = async (location) => {
   };
 };
 
-const fetchAmap = async (location) => {
+const fetchAmap = async (location, signal) => {
   if (!AMAP_KEY) throw new Error("未配置高德 API Key");
 
   let queryCity = location.adcode;
   let displayCity = location.city;
 
   if (location.lat != null && location.lon != null) {
-    const regeo = await withTimeout(getAdcodeByCoords(AMAP_KEY, location.lat, location.lon));
+    const regeo = await withTimeout(
+      (requestSignal) => getAdcodeByCoords(AMAP_KEY, location.lat, location.lon, requestSignal),
+      REQUEST_TIMEOUT,
+      signal,
+    );
     queryCity = regeo.adcode || queryCity;
     displayCity = regeo.city || displayCity;
   }
@@ -268,7 +330,11 @@ const fetchAmap = async (location) => {
   queryCity = queryCity || location.city;
   if (!queryCity) throw new Error("无法确定高德天气区域");
 
-  const data = await withTimeout(getWeather(AMAP_KEY, queryCity));
+  const data = await withTimeout(
+    (requestSignal) => getWeather(AMAP_KEY, queryCity, requestSignal),
+    REQUEST_TIMEOUT,
+    signal,
+  );
   const current = data?.lives?.[0];
   if (!current) throw new Error("高德天气返回数据为空");
 
@@ -284,34 +350,43 @@ const PROVIDER_CHAINS = {
   openmeteo: ["openmeteo", "wttr"],
 };
 
-const fetchByProvider = (provider, location) => {
-  if (provider === "wttr") return fetchWttr(location);
-  if (provider === "openmeteo") return fetchOpenMeteo(location);
-  return fetchAmap(location);
+const fetchByProvider = (provider, location, signal) => {
+  if (provider === "wttr") return fetchWttr(location, signal);
+  if (provider === "openmeteo") return fetchOpenMeteo(location, signal);
+  return fetchAmap(location, signal);
 };
+
+let activeController = null;
 
 // 获取天气数据的核心逻辑；失败时按数据源链路回退
 const fetchWeather = async (showMsg = false) => {
   const currentFetch = ++fetchId;
+  activeController?.abort();
+  const controller = new AbortController();
+  const { signal } = controller;
+  activeController = controller;
   loading.value = true;
   error.value = false;
 
   try {
-    const location = await getCityInfo();
+    const location = await getCityInfo(signal);
+    throwIfAborted(signal);
     const chain = PROVIDER_CHAINS[store.weatherProvider] || PROVIDER_CHAINS.amap;
     let lastError = null;
 
     for (let index = 0; index < chain.length; index += 1) {
       const provider = chain[index];
+      throwIfAborted(signal);
       try {
-        const data = await fetchByProvider(provider, location);
-        if (currentFetch !== fetchId) return;
+        const data = await fetchByProvider(provider, location, signal);
+        if (currentFetch !== fetchId || signal.aborted) return;
         weatherData.value = data;
         if (showMsg && typeof $message !== "undefined") {
           $message.success("天气数据已刷新");
         }
         return;
       } catch (providerError) {
+        if (currentFetch !== fetchId || signal.aborted) return;
         lastError = providerError;
         console.warn(`天气数据源 ${provider} 获取失败：`, providerError);
       }
@@ -319,14 +394,17 @@ const fetchWeather = async (showMsg = false) => {
 
     throw lastError || new Error("没有可用的天气数据源");
   } catch (fetchError) {
-    if (currentFetch !== fetchId) return;
+    if (currentFetch !== fetchId || signal.aborted) return;
     console.error("获取天气失败：", fetchError);
     error.value = true;
     if (showMsg && typeof $message !== "undefined") {
       $message.error("天气数据刷新失败");
     }
   } finally {
-    if (currentFetch === fetchId) loading.value = false;
+    if (currentFetch === fetchId) {
+      loading.value = false;
+      if (activeController === controller) activeController = null;
+    }
   }
 };
 
@@ -358,6 +436,8 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   fetchId += 1;
+  activeController?.abort();
+  activeController = null;
 });
 </script>
 

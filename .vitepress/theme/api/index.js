@@ -162,20 +162,25 @@ const unwrapAmap = (data, service) => {
 };
 
 // 获取高德地理位置信息
-export const getAdcode = async (key) => {
+export const getAdcode = async (key, signal) => {
   const safeKey = requireAmapKey(key);
-  const response = await fetch(`https://restapi.amap.com/v3/ip?key=${encodeURIComponent(safeKey)}`);
+  const response = await fetch(
+    `https://restapi.amap.com/v3/ip?key=${encodeURIComponent(safeKey)}`,
+    {
+      signal,
+    },
+  );
   return unwrapAmap(await readJson(response, "高德定位"), "高德定位");
 };
 
 // 根据经纬度获取高德 adcode（卫星定位需要精确查询天气区域）
-export const getAdcodeByCoords = async (key, lat, lon) => {
+export const getAdcodeByCoords = async (key, lat, lon, signal) => {
   const safeKey = requireAmapKey(key);
   const params = new URLSearchParams({
     key: safeKey,
     location: `${lon},${lat}`,
   });
-  const response = await fetch(`https://restapi.amap.com/v3/geocode/regeo?${params}`);
+  const response = await fetch(`https://restapi.amap.com/v3/geocode/regeo?${params}`, { signal });
   const data = unwrapAmap(await readJson(response, "高德逆地理"), "高德逆地理");
   const address = data.regeocode?.addressComponent;
   const rawCity = address?.city || address?.town || address?.district;
@@ -186,24 +191,26 @@ export const getAdcodeByCoords = async (key, lat, lon) => {
 };
 
 // 获取高德地理天气信息
-export const getWeather = async (key, city) => {
+export const getWeather = async (key, city, signal) => {
   const safeKey = requireAmapKey(key);
   const params = new URLSearchParams({
     key: safeKey,
     city: String(city || ""),
   });
-  const response = await fetch(`https://restapi.amap.com/v3/weather/weatherInfo?${params}`);
+  const response = await fetch(`https://restapi.amap.com/v3/weather/weatherInfo?${params}`, {
+    signal,
+  });
   return unwrapAmap(await readJson(response, "高德天气"), "高德天气");
 };
 
 // 获取 wttr.in 天气信息（无需 API Key）
-export const getWeatherWttr = async (city) => {
-  const response = await fetch(`https://wttr.in/${encodeURIComponent(city)}?format=j1`);
+export const getWeatherWttr = async (city, signal) => {
+  const response = await fetch(`https://wttr.in/${encodeURIComponent(city)}?format=j1`, { signal });
   return await readJson(response, "wttr.in");
 };
 
 // 按城市名查询 Open-Meteo 坐标
-export const getOpenMeteoCoords = async (city) => {
+export const getOpenMeteoCoords = async (city, signal) => {
   const name = String(city || "").trim();
   if (!name) throw new Error("城市名为空");
   const params = new URLSearchParams({
@@ -211,7 +218,9 @@ export const getOpenMeteoCoords = async (city) => {
     count: "1",
     language: "zh",
   });
-  const response = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${params}`);
+  const response = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${params}`, {
+    signal,
+  });
   const data = await readJson(response, "Open-Meteo 定位");
   const result = data?.results?.[0];
   if (!result || result.latitude == null || result.longitude == null) {
@@ -224,13 +233,13 @@ export const getOpenMeteoCoords = async (city) => {
   };
 };
 // 获取 Open-Meteo 天气信息（无需 API Key，需要经纬度）
-export const getWeatherOpenMeteo = async (lat, lon) => {
+export const getWeatherOpenMeteo = async (lat, lon, signal) => {
   const params = new URLSearchParams({
     latitude: String(lat),
     longitude: String(lon),
     current: "temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,weather_code",
   });
-  const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
+  const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`, { signal });
   return await readJson(response, "Open-Meteo");
 };
 // 根据经纬度获取城市名（Nominatim 逆地理编码）
@@ -238,7 +247,7 @@ export const getWeatherOpenMeteo = async (lat, lon) => {
 // 浏览器端 fetch 禁止覆盖 User-Agent（forbidden header），此处仅为非浏览器环境/文档意图保留。
 // Open-Meteo 的 /v1/search 不支持按经纬度逆地理（name= 为空时恒返回空 results），
 // 故改用 Nominatim。失败时返回 null，由调用方兜底（如 cityName || "北京"）。
-export const getCityByCoords = async (lat, lon) => {
+export const getCityByCoords = async (lat, lon, signal) => {
   try {
     const res = await fetch(
       `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&accept-language=zh`,
@@ -246,6 +255,7 @@ export const getCityByCoords = async (lat, lon) => {
         headers: {
           "User-Agent": "vitepress-theme-curve/1.0 (blog weather widget; 1req/s)",
         },
+        signal,
       },
     );
     if (!res.ok) return null;
@@ -268,6 +278,7 @@ export const getCityByCoords = async (lat, lon) => {
     }
     return null;
   } catch (error) {
+    if (signal?.aborted || error?.name === "AbortError") throw error;
     console.warn("逆地理编码失败：", error);
     return null;
   }
