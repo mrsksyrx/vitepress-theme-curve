@@ -1490,7 +1490,7 @@
               <div class="set-item">
                 <span class="set-label">与上游仓库保持同步</span>
                 <div class="set-options">
-                  <span class="about-version-pill">70789e6(78) - 2026.12.11</span>
+                  <span class="about-version-pill">7ed2bba(97) - 2026.12.30</span>
                 </div>
               </div>
               <div class="set-item">

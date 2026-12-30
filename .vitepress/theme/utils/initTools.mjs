@@ -118,7 +118,7 @@ export const routeChange = (type, to) => {
 
 /**
  * 浏览器前进/后退的幕布。
- * VitePress 的 popstate 处理直接 loadPage 再回调 onAfterRouteChanged，
+ * VitePress 的 popstate 处理直接 loadPage 再回调 onAfterRouteChange，
  * URL 一变新页面下一帧就渲染出来了，没有「推入盖住旧页面」的时间窗。
  * 所以在同一轮事件里让幕布快速渐变盖上（同时藏住主内容），
  * 让整个换页过程发生在幕布之下，加载结束后再向左滑出。
