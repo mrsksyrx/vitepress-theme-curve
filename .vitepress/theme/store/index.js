@@ -222,8 +222,8 @@ export const mainStore = defineStore("main", {
       siteVersion: "V1.6",
       siteVersionDate: "2026.12.01",
       // 分支版本
-      branchVersion: 375,
-      branchBuildTime: "2026.12.30 14:53:11",
+      branchVersion: 382,
+      branchBuildTime: "2027.01.01 17:56:04",
     };
   },
   actions: {
