@@ -268,6 +268,8 @@
 </template>
 
 <script setup>
+import { parseLrc } from "@/utils/lyrics.mjs";
+
 // Props
 const props = defineProps({
   // 单曲模式
@@ -307,41 +309,6 @@ const hasStartedPlayback = ref(false);
 let lyricRequestId = 0;
 let coverRequestId = 0;
 let disposed = false;
-
-// 解析 LRC 文本
-const parseLrc = (text) => {
-  if (!text) return [];
-  const lines = text.split("\n");
-  const result = [];
-  const timeMap = new Map();
-  // 分钟 1–3 位（兼容 [0:23.45]），秒保持 2 位，降低正文 [1:2] 类误匹配
-  const timeExp = /\[(\d{1,3}):(\d{2})(?:\.(\d{2,3}))?\]/g;
-
-  for (const line of lines) {
-    const matches = [...line.matchAll(timeExp)];
-    if (matches.length > 0) {
-      const content = line.replace(timeExp, "").trim();
-      if (content) {
-        for (const match of matches) {
-          let time = 0;
-          time += parseInt(match[1], 10) * 60;
-          time += parseInt(match[2], 10);
-          time += match[3] ? parseInt(match[3], 10) / (match[3].length === 3 ? 1000 : 100) : 0;
-
-          if (!timeMap.has(time)) {
-            timeMap.set(time, []);
-          }
-          timeMap.get(time).push(content);
-        }
-      }
-    }
-  }
-  for (const [time, textLines] of timeMap.entries()) {
-    result.push({ time, lines: textLines });
-  }
-  result.sort((a, b) => a.time - b.time);
-  return result;
-};
 
 // 加载歌词
 const loadLyrics = async (lrc) => {
