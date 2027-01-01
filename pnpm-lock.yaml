@@ -181,6 +181,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  vitepress-plugin-tabs@0.9.1: faeb73d29905968a878ae4e496b9570705adda94349b084deea3f4f765b61033
+
 importers:
 
   .:
@@ -317,7 +320,7 @@ importers:
         version: 2.0.0-alpha.21(@types/node@22.20.8)(esbuild@0.27.7)(markdown-it-mathjax3@4.3.2)(postcss@8.5.35)(qrcode@1.5.4)(sass@1.109.0)(terser@5.51.4)(tsx@4.21.0)(typescript@5.9.3)
       vitepress-plugin-tabs:
         specifier: ^0.9.1
-        version: 0.9.1(vitepress@2.0.0-alpha.21(@types/node@22.20.8)(esbuild@0.27.7)(markdown-it-mathjax3@4.3.2)(postcss@8.5.35)(qrcode@1.5.4)(sass@1.109.0)(terser@5.51.4)(tsx@4.21.0)(typescript@5.9.3))(vue@3.5.48(typescript@5.9.3))
+        version: 0.9.1(patch_hash=faeb73d29905968a878ae4e496b9570705adda94349b084deea3f4f765b61033)(vitepress@2.0.0-alpha.21(@types/node@22.20.8)(esbuild@0.27.7)(markdown-it-mathjax3@4.3.2)(postcss@8.5.35)(qrcode@1.5.4)(sass@1.109.0)(terser@5.51.4)(tsx@4.21.0)(typescript@5.9.3))(vue@3.5.48(typescript@5.9.3))
 
 packages:
 
@@ -6934,7 +6937,7 @@ snapshots:
       terser: 5.51.4
       tsx: 4.21.0
 
-  vitepress-plugin-tabs@0.9.1(vitepress@2.0.0-alpha.21(@types/node@22.20.8)(esbuild@0.27.7)(markdown-it-mathjax3@4.3.2)(postcss@8.5.35)(qrcode@1.5.4)(sass@1.109.0)(terser@5.51.4)(tsx@4.21.0)(typescript@5.9.3))(vue@3.5.48(typescript@5.9.3)):
+  vitepress-plugin-tabs@0.9.1(patch_hash=faeb73d29905968a878ae4e496b9570705adda94349b084deea3f4f765b61033)(vitepress@2.0.0-alpha.21(@types/node@22.20.8)(esbuild@0.27.7)(markdown-it-mathjax3@4.3.2)(postcss@8.5.35)(qrcode@1.5.4)(sass@1.109.0)(terser@5.51.4)(tsx@4.21.0)(typescript@5.9.3))(vue@3.5.48(typescript@5.9.3)):
     dependencies:
       vitepress: 2.0.0-alpha.21(@types/node@22.20.8)(esbuild@0.27.7)(markdown-it-mathjax3@4.3.2)(postcss@8.5.35)(qrcode@1.5.4)(sass@1.109.0)(terser@5.51.4)(tsx@4.21.0)(typescript@5.9.3)
       vue: 3.5.48(typescript@5.9.3)
