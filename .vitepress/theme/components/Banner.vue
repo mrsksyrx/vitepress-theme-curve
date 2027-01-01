@@ -44,6 +44,7 @@
 import { mainStore } from "@/store";
 import { getHitokoto } from "@/api";
 import { scrollTo } from "@/utils/lenis.mjs";
+import { ensureFontLoaded } from "@/utils/fontLoader.mjs";
 
 const store = mainStore();
 const { theme } = useData();
@@ -200,6 +201,8 @@ watch(
 
 onMounted(() => {
   if (props.type === "text") {
+    // 小赖字体只用于首页 Banner 副标题，按实际渲染按需加载，避免所有页面都下载。
+    ensureFontLoaded("xlfont");
     startHitokotoCycle();
     document.addEventListener("visibilitychange", handleVisibilityChange);
   }

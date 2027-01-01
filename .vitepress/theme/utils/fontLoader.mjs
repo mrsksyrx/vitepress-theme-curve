@@ -83,32 +83,37 @@ const waitForFontReady = async (key) => {
   }
 };
 
-export const ensureGlobalFontsLoaded = (fontFamily) => {
+// 加载单个字体样式表并等待字体就绪；同一字体重复调用会复用缓存任务。
+export const ensureFontLoaded = (fontKey, { idle = false } = {}) => {
   if (typeof window === "undefined") return Promise.resolve();
+  if (!FONT_STYLESHEET_MAP[fontKey]) return Promise.resolve();
 
   return new Promise((resolve) => {
-    runWhenIdle(async () => {
-      const fontKeys = ["lexend", "xlfont"];
-
-      if (fontFamily && FONT_STYLESHEET_MAP[fontFamily]) {
-        fontKeys.push(fontFamily);
-      }
-
-      await Promise.all(fontKeys.map((key) => appendStylesheet(key)));
-      await Promise.all(fontKeys.map((key) => waitForFontReady(key)));
+    const task = async () => {
+      await appendStylesheet(fontKey);
+      await waitForFontReady(fontKey);
       resolve();
-    });
+    };
+    if (idle) runWhenIdle(task);
+    else task();
   });
 };
 
-export const ensureCodeFontLoaded = () => {
+// 只预加载当前选中的全局字体；Lexend 作为各字体栈的首选项一并预加载。
+// 小赖字体仅用于 Banner 副标题，不在全局路径中无条件加载。
+export const ensureGlobalFontsLoaded = (fontFamily) => {
   if (typeof window === "undefined") return Promise.resolve();
 
-  return new Promise((resolve) => {
-    runWhenIdle(async () => {
-      await appendStylesheet("firaCode");
-      await waitForFontReady("firaCode");
-      resolve();
-    });
-  });
+  const fontKeys = ["lexend"];
+  if (fontFamily && FONT_STYLESHEET_MAP[fontFamily]) {
+    fontKeys.push(fontFamily);
+  }
+
+  return Promise.all(fontKeys.map((key) => ensureFontLoaded(key, { idle: true }))).then(
+    () => undefined,
+  );
+};
+
+export const ensureCodeFontLoaded = () => {
+  return ensureFontLoaded("firaCode", { idle: true });
 };

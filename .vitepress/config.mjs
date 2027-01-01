@@ -4,6 +4,7 @@ import { withPwa } from "@vite-pwa/vitepress";
 import { getAllPosts } from "./theme/utils/getPostData.mjs";
 import { generateSearchIndex } from "./theme/utils/generateSearchIndex.mjs";
 import { jumpRedirect } from "./theme/utils/commonTools.mjs";
+import { resolveAudioUrl } from "../server/music-url.ts";
 import { getThemeConfig } from "./init.mjs";
 import markdownConfig from "./theme/utils/markdownConfig.mjs";
 import AutoImport from "unplugin-auto-import/vite";
@@ -292,35 +293,19 @@ export default withPwa(
           },
         },
         {
-          // 本地 dev 没有 Vercel/CF Functions，补一个与 api/music-url.ts 同口径的解析端点
+          // 本地 dev 没有 Vercel/CF Functions，复用 server/music-url.ts 的核心解析逻辑
           name: "music-url-api",
           configureServer(server) {
             server.middlewares.use("/api/music-url", async (req, res) => {
               if (req.method !== "GET") {
                 res.statusCode = 405;
+                res.setHeader("Allow", "GET");
                 res.end("Method Not Allowed");
                 return;
               }
               const reqUrl = new URL(req.url || "", "http://localhost");
               const raw = reqUrl.searchParams.get("url") || "";
-              const ALLOWED_HOSTS = new Set([
-                "meting.20091010.xyz",
-                "meting.20100907.xyz",
-                "music.163.com",
-              ]);
-              const ALLOWED_SUFFIXES = [".music.126.net", ".music.163.com"];
-              const isAllowedUrl = (value) => {
-                try {
-                  const u = new URL(value);
-                  if (u.protocol !== "http:" && u.protocol !== "https:") return null;
-                  const host = u.hostname.toLowerCase();
-                  return ALLOWED_HOSTS.has(host) || ALLOWED_SUFFIXES.some((s) => host.endsWith(s))
-                    ? u
-                    : null;
-                } catch {
-                  return null;
-                }
-              };
+              const upstreamServer = reqUrl.searchParams.get("server") || "";
               res.setHeader("Content-Type", "application/json");
               if (!raw) {
                 res.statusCode = 400;
@@ -328,33 +313,9 @@ export default withPwa(
                 return;
               }
               try {
-                let current = isAllowedUrl(raw);
-                if (!current) throw new Error("URL not allowed");
-                const maxRedirects = 5;
-                const redirectStatuses = new Set([301, 302, 303, 307, 308]);
-                for (let redirects = 0; ; redirects += 1) {
-                  const hop = await fetch(current.toString(), {
-                    method: "GET",
-                    redirect: "manual",
-                    signal: AbortSignal.timeout(5000),
-                    headers: { "User-Agent": "Mozilla/5.0" },
-                  });
-                  // 这里只需要状态和 Location，立即取消未使用的响应体，避免占用连接。
-                  await hop.body?.cancel?.();
-                  if (!redirectStatuses.has(hop.status)) {
-                    const url = current.toString().replace(/^http:\/\//i, "https://");
-                    res.end(JSON.stringify({ url }));
-                    return;
-                  }
-
-                  const loc = hop.headers.get("location");
-                  if (!loc) throw new Error("redirect response missing Location");
-                  if (redirects >= maxRedirects) throw new Error("too many redirects");
-
-                  const next = isAllowedUrl(new URL(loc, current).toString());
-                  if (!next) throw new Error("redirect target not allowed");
-                  current = next;
-                }
+                const url = await resolveAudioUrl(raw, upstreamServer);
+                res.setHeader("Cache-Control", "public, max-age=30");
+                res.end(JSON.stringify({ url }));
               } catch (e) {
                 res.statusCode = 502;
                 res.end(JSON.stringify({ error: e.message || "resolve failed" }));
@@ -529,7 +490,8 @@ export default withPwa(
             options: {
               cacheName: "font-cache",
               expiration: {
-                maxEntries: 100,
+                // public/fonts 下共有 110 个字体文件；移出预缓存后需要靠运行时缓存按访问保存
+                maxEntries: 140,
                 maxAgeSeconds: 30 * 24 * 60 * 60, // 30 天
               },
             },
@@ -595,9 +557,22 @@ export default withPwa(
             },
           },
         ],
-        // 预缓存构建产物：不再预缓存 HTML/JSON，
-        // 否则 Workbox precache 路由会优先于上面的网络优先路由，刷新仍读旧内容。
-        globPatterns: ["**/*.{js,css,ico,png,jpg,jpeg,gif,svg,woff2,ttf}"],
+        // 只预缓存应用壳与离线启动所需的最小资源：
+        // 路由 JS、按功能加载的 chunk、字体和图片交给上面的运行时缓存按访问写入。
+        // 全量预缓存会在首次安装时把未访问页面、全部字体子集和按功能加载的依赖一起下载。
+        // manifest.webmanifest 与 manifest 图标由 PWA 插件单独加入清单。
+        globPatterns: [
+          "assets/app.*.js",
+          "assets/chunks/assets.*.js",
+          "assets/chunks/browser.*.js",
+          "assets/chunks/framework.*.js",
+          "assets/chunks/metadata.*.js",
+          "assets/chunks/rolldown-runtime.*.js",
+          "assets/chunks/theme.*.js",
+          "assets/style.*.css",
+          "fonts/iconfont/iconfont.css",
+          "fonts/iconfont/iconfont.woff2",
+        ],
         globIgnores: ["**/sitemap.xml", "**/rss.xml"],
         // 排除路径
         navigateFallbackDenylist: [

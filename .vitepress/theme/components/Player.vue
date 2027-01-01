@@ -86,6 +86,7 @@
 import { storeToRefs } from "pinia";
 import { mainStore } from "@/store";
 import { getMusicList } from "@/api";
+import { parseLrc } from "@/utils/lyrics.mjs";
 import "aplayer/dist/APlayer.min.css";
 
 const store = mainStore();
@@ -564,34 +565,6 @@ const initMediaSession = (title, artist) => {
       switchSong("forward");
     });
   }
-};
-
-// 解析 LRC 歌词
-const parseLrc = (text) => {
-  if (!text) return [];
-  const lines = text.split("\n");
-  const result = [];
-  const timeMap = new Map();
-  const timeExp = /\[(\d{1,3}):(\d{2})(?:\.(\d{2,3}))?\]/g;
-  for (const line of lines) {
-    const matches = [...line.matchAll(timeExp)];
-    if (matches.length > 0) {
-      const content = line.replace(timeExp, "").trim();
-      if (content) {
-        for (const match of matches) {
-          let time = parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
-          time += match[3] ? parseInt(match[3], 10) / (match[3].length === 3 ? 1000 : 100) : 0;
-          if (!timeMap.has(time)) timeMap.set(time, []);
-          timeMap.get(time).push(content);
-        }
-      }
-    }
-  }
-  for (const [time, textLines] of timeMap.entries()) {
-    result.push({ time, text: textLines.join("\n") });
-  }
-  result.sort((a, b) => a.time - b.time);
-  return result;
 };
 
 // 加载当前歌曲歌词

@@ -80,7 +80,8 @@
             v-if="theme.search?.enable"
             class="menu-btn nav-btn"
             title="全站搜索"
-            @click="store.changeShowStatus('searchShow')"
+            @pointerenter="preloadSearch"
+            @click="openSearch"
           >
             <i class="iconfont icon-search"></i>
           </div>
@@ -98,6 +99,7 @@
               <div
                 class="control-capsule"
                 title="个性化配置"
+                @pointerenter="preloadSettings"
                 @click="store.changeShowStatus('showSettings')"
               >
                 <i class="iconfont icon-style"></i>
@@ -150,7 +152,8 @@
       @modal-close="store.changeShowStatus('searchShow')"
     >
       <ClientOnly>
-        <SearchModal />
+        <component :is="searchPanelComponent" v-if="searchPanelComponent" />
+        <span v-else class="search-preload-placeholder">正在准备搜索…</span>
       </ClientOnly>
     </Modal>
   </header>
@@ -163,7 +166,11 @@ import { smoothScrolling, shufflePost, handleNavLink } from "@/utils/helper";
 import { onLenisScroll } from "@/utils/lenis.mjs";
 import { usePostData } from "@/utils/usePostData.mjs";
 import { useIsMobileLayout } from "@/utils/layout.js";
-import SearchModal from "@/components/Search.vue";
+import {
+  loadSearchPanel,
+  loadSettingsPanel,
+  searchPanelComponent,
+} from "@/utils/deferredPanels.mjs";
 
 const router = useRouter();
 const route = useRoute();
@@ -172,6 +179,26 @@ const { loadPostData } = usePostData();
 const isMobileLayout = useIsMobileLayout();
 const { scrollData } = storeToRefs(store);
 const { site, theme, frontmatter, page } = useData();
+
+const preloadSearch = () => {
+  loadSearchPanel();
+};
+
+const openSearch = () => {
+  preloadSearch();
+  store.changeShowStatus("searchShow");
+};
+
+const preloadSettings = () => {
+  loadSettingsPanel();
+};
+
+watch(
+  () => store.searchShow,
+  (show) => {
+    if (show) preloadSearch();
+  },
+);
 
 // 标记 mobileOnly 的入口只在移动端侧栏出现
 const desktopNavItems = (items) => (items || []).filter((item) => !item.mobileOnly);
@@ -944,5 +971,14 @@ const goLink = (link) => {
       transition-duration: var(--press-in);
     }
   }
+}
+
+.search-preload-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 240px;
+  color: var(--main-font-second-color);
+  font-size: 0.9375rem;
 }
 </style>

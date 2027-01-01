@@ -54,6 +54,7 @@ module.exports = {
       files: [
         "api/**/*.ts",
         "functions/**/*.ts",
+        "server/**/*.ts",
         ".vitepress/**/*.mjs",
         "page/**/*.mjs",
         "pages/**/*.mjs",

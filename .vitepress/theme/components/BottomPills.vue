@@ -143,6 +143,7 @@
 
 <script setup>
 import { mainStore } from "@/store";
+import { parseLrc } from "@/utils/lyrics.mjs";
 
 const store = mainStore();
 const route = useRoute();
@@ -214,34 +215,6 @@ const syncFromPlayer = () => {
       cover: song.cover || song.pic || "",
     };
   }
-};
-
-// LRC 解析
-const parseLrc = (text) => {
-  if (!text) return [];
-  const lines = text.split("\n");
-  const result = [];
-  const timeMap = new Map();
-  const timeExp = /\[(\d{1,3}):(\d{2})(?:\.(\d{2,3}))?\]/g;
-  for (const line of lines) {
-    const matches = [...line.matchAll(timeExp)];
-    if (matches.length > 0) {
-      const content = line.replace(timeExp, "").trim();
-      if (content) {
-        for (const match of matches) {
-          let time = parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
-          time += match[3] ? parseInt(match[3], 10) / (match[3].length === 3 ? 1000 : 100) : 0;
-          if (!timeMap.has(time)) timeMap.set(time, []);
-          timeMap.get(time).push(content);
-        }
-      }
-    }
-  }
-  for (const [time, textLines] of timeMap.entries()) {
-    result.push({ time, text: textLines.join("\n") });
-  }
-  result.sort((a, b) => a.time - b.time);
-  return result;
 };
 
 // 加载歌词：保留旧歌词直到新歌词就绪，避免恢复播放/切歌瞬间内容闪空；
