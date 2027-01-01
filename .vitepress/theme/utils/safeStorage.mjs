@@ -15,6 +15,9 @@ const memoryFallback = new Map();
 
 // 访问 localStorage 属性本身可能抛 SecurityError，只能包在 try 里取
 const getStorage = () => {
+  // Node 26 的全局 localStorage 访问器即使只读取也会触发 ExperimentalWarning，
+  // SSR/构建阶段没有 window，直接按存储不可用处理
+  if (typeof window === "undefined") return null;
   try {
     return globalThis.localStorage ?? null;
   } catch {

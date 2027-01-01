@@ -1,0 +1,40 @@
+diff --git a/dist/client/browser/index.js b/dist/client/browser/index.js
+index ff081c4b49072f544ced17e28160c7b501812408..0d73ac276be21b2eea52636a72911f9bd59ea5ce 100644
+--- a/dist/client/browser/index.js
++++ b/dist/client/browser/index.js
+@@ -21,7 +21,14 @@ const useStabilizeScrollPosition = (targetEle) => {
+ //#endregion
+ //#region src/client/useTabsSelectedState.ts
+ const injectionKey$1 = "vitepress:tabSharedState";
+-const ls = typeof localStorage !== "undefined" ? localStorage : null;
++const ls = (() => {
++	if (typeof window === "undefined") return null;
++	try {
++		return window.localStorage;
++	} catch {
++		return null;
++	}
++})();
+ const localStorageKey = "vitepress:tabsSharedState";
+ const getLocalStorageValue = () => {
+ 	const rawValue = ls?.getItem(localStorageKey);
+diff --git a/dist/client/ssr/index.js b/dist/client/ssr/index.js
+index 5728ed3937f4f62e9a7b24fe5979ddb76bf2b763..33d60a52ffe133783de85522e418cb55eda13882 100644
+--- a/dist/client/ssr/index.js
++++ b/dist/client/ssr/index.js
+@@ -21,7 +21,14 @@ const useStabilizeScrollPosition = (targetEle) => {
+ //#endregion
+ //#region src/client/useTabsSelectedState.ts
+ const injectionKey$1 = "vitepress:tabSharedState";
+-const ls = typeof localStorage !== "undefined" ? localStorage : null;
++const ls = (() => {
++	if (typeof window === "undefined") return null;
++	try {
++		return window.localStorage;
++	} catch {
++		return null;
++	}
++})();
+ const localStorageKey = "vitepress:tabsSharedState";
+ const getLocalStorageValue = () => {
+ 	const rawValue = ls?.getItem(localStorageKey);

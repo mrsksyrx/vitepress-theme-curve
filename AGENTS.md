@@ -9,7 +9,7 @@ VitePress 2 alpha blog theme (Vue 3 + Pinia + SCSS). Single package, no monorepo
 - **Verify**: `pnpm format` (Prettier) → `pnpm lint` (ESLint check-only; use `pnpm lint:fix` to auto-fix)
 - **Preview**: `pnpm preview`
 - **No tests and no typecheck script exist** — don't hunt for them; verify with lint + build.
-- Use **pnpm** (`.npmrc` pins npmmirror registry + `shamefully-hoist`). `package-lock.json` 已删除并加入 `.gitignore`（上游 npm 残留，勿再生成）；`pnpm-lock.yaml` 是唯一锁文件。
+- Use **pnpm** (`.npmrc` pins the npmmirror registry; `pnpm-workspace.yaml` sets `shamefullyHoist`). `package-lock.json` 已删除并加入 `.gitignore`（上游 npm 残留，勿再生成）；`pnpm-lock.yaml` 是唯一锁文件。
 
 ## Architecture
 
@@ -63,6 +63,6 @@ VitePress 2 alpha blog theme (Vue 3 + Pinia + SCSS). Single package, no monorepo
 
 ## Deploy
 
-- GitHub Actions (`.github/workflows/deploy.yml`) deploys `.vitepress/dist` to GitHub Pages on push to **master** (Node 22, pnpm 10; `engines` require Node ≥22.14 and pnpm ≥10). Current branch is **`dev`** — pushes there deploy nothing; check `git branch` first.
+- GitHub Actions (`.github/workflows/deploy.yml`) deploys `.vitepress/dist` to GitHub Pages on push to **master** (Node 22, pnpm 12 from `packageManager`; `engines` require Node ≥22.14 <27 and pnpm ≥10). Current branch is **`dev`** — pushes there deploy nothing; check `git branch` first.
 - Also Vercel-ready: `vercel.json` + `pnpm deploy:vercel`.
 - `.env` is tracked in git; see the README's security notes before committing or publishing.

@@ -11,6 +11,8 @@ export const RESET_MODE_CONFIG = "config";
 export const RESET_MODE_ALL = "all";
 
 const getSessionStorage = () => {
+  // 仅浏览器环境存在会话存储，避免构建期访问 Node 的 Web Storage 全局对象
+  if (typeof window === "undefined") return null;
   try {
     return globalThis.sessionStorage ?? null;
   } catch {
