@@ -63,6 +63,6 @@ VitePress 2 alpha blog theme (Vue 3 + Pinia + SCSS). Single package, no monorepo
 
 ## Deploy
 
-- GitHub Actions (`.github/workflows/deploy.yml`) deploys `.vitepress/dist` to GitHub Pages on push to **master** (Node 22, pnpm 10; `engines` require Node ≥22.14 and pnpm ≥10). Current branch is **`dev`** — pushes there deploy nothing; check `git branch` first.
+- GitHub Actions (`.github/workflows/deploy.yml`) deploys `.vitepress/dist` to GitHub Pages on push to **master** (Node 22, pnpm 12 from `packageManager`; `engines` require Node ≥22.14 <27 and pnpm ≥10). Current branch is **`dev`** — pushes there deploy nothing; check `git branch` first.
 - Also Vercel-ready: `vercel.json` + `pnpm deploy:vercel`.
 - `.env` is tracked in git; see the README's security notes before committing or publishing.

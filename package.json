@@ -10,9 +10,10 @@
   "repository": "github:imsyy/vitepress-theme-curve",
   "license": "SEE LICENSE IN LICENSE",
   "engines": {
-    "node": ">=22.14.0",
+    "node": ">=22.14.0 <27",
     "pnpm": ">=10"
   },
+  "packageManager": "pnpm@12.25.1",
   "type": "module",
   "scripts": {
     "format": "prettier --write .",
@@ -21,7 +22,7 @@
     "dev": "vitepress dev --host",
     "build": "vitepress build",
     "preview": "vitepress preview",
-    "deploy:vercel": "vercel deploy"
+    "deploy:vercel": "pnpm dlx vercel deploy"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
@@ -48,7 +49,6 @@
     "typescript": "^5.9.3",
     "unplugin-auto-import": "^0.18.6",
     "unplugin-vue-components": "^0.26.0",
-    "vercel": "^37.14.0",
     "vitepress": "2.0.0-alpha.21",
     "vitepress-plugin-tabs": "^0.9.1"
   },
