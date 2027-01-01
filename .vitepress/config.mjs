@@ -4,6 +4,7 @@ import { withPwa } from "@vite-pwa/vitepress";
 import { getAllPosts } from "./theme/utils/getPostData.mjs";
 import { generateSearchIndex } from "./theme/utils/generateSearchIndex.mjs";
 import { jumpRedirect } from "./theme/utils/commonTools.mjs";
+import { resolveAudioUrl } from "../server/music-url.ts";
 import { getThemeConfig } from "./init.mjs";
 import markdownConfig from "./theme/utils/markdownConfig.mjs";
 import AutoImport from "unplugin-auto-import/vite";
@@ -292,35 +293,19 @@ export default withPwa(
           },
         },
         {
-          // 本地 dev 没有 Vercel/CF Functions，补一个与 api/music-url.ts 同口径的解析端点
+          // 本地 dev 没有 Vercel/CF Functions，复用 server/music-url.ts 的核心解析逻辑
           name: "music-url-api",
           configureServer(server) {
             server.middlewares.use("/api/music-url", async (req, res) => {
               if (req.method !== "GET") {
                 res.statusCode = 405;
+                res.setHeader("Allow", "GET");
                 res.end("Method Not Allowed");
                 return;
               }
               const reqUrl = new URL(req.url || "", "http://localhost");
               const raw = reqUrl.searchParams.get("url") || "";
-              const ALLOWED_HOSTS = new Set([
-                "meting.20091010.xyz",
-                "meting.20100907.xyz",
-                "music.163.com",
-              ]);
-              const ALLOWED_SUFFIXES = [".music.126.net", ".music.163.com"];
-              const isAllowedUrl = (value) => {
-                try {
-                  const u = new URL(value);
-                  if (u.protocol !== "http:" && u.protocol !== "https:") return null;
-                  const host = u.hostname.toLowerCase();
-                  return ALLOWED_HOSTS.has(host) || ALLOWED_SUFFIXES.some((s) => host.endsWith(s))
-                    ? u
-                    : null;
-                } catch {
-                  return null;
-                }
-              };
+              const upstreamServer = reqUrl.searchParams.get("server") || "";
               res.setHeader("Content-Type", "application/json");
               if (!raw) {
                 res.statusCode = 400;
@@ -328,33 +313,9 @@ export default withPwa(
                 return;
               }
               try {
-                let current = isAllowedUrl(raw);
-                if (!current) throw new Error("URL not allowed");
-                const maxRedirects = 5;
-                const redirectStatuses = new Set([301, 302, 303, 307, 308]);
-                for (let redirects = 0; ; redirects += 1) {
-                  const hop = await fetch(current.toString(), {
-                    method: "GET",
-                    redirect: "manual",
-                    signal: AbortSignal.timeout(5000),
-                    headers: { "User-Agent": "Mozilla/5.0" },
-                  });
-                  // 这里只需要状态和 Location，立即取消未使用的响应体，避免占用连接。
-                  await hop.body?.cancel?.();
-                  if (!redirectStatuses.has(hop.status)) {
-                    const url = current.toString().replace(/^http:\/\//i, "https://");
-                    res.end(JSON.stringify({ url }));
-                    return;
-                  }
-
-                  const loc = hop.headers.get("location");
-                  if (!loc) throw new Error("redirect response missing Location");
-                  if (redirects >= maxRedirects) throw new Error("too many redirects");
-
-                  const next = isAllowedUrl(new URL(loc, current).toString());
-                  if (!next) throw new Error("redirect target not allowed");
-                  current = next;
-                }
+                const url = await resolveAudioUrl(raw, upstreamServer);
+                res.setHeader("Cache-Control", "public, max-age=30");
+                res.end(JSON.stringify({ url }));
               } catch (e) {
                 res.statusCode = 502;
                 res.end(JSON.stringify({ error: e.message || "resolve failed" }));
