@@ -64,7 +64,7 @@
         </div>
       </ClientOnly>
       <!-- 全局设置 -->
-      <Settings />
+      <component :is="settingsPanelComponent" v-if="settingsPanelComponent" />
     </div>
   </Teleport>
   <!-- 右键菜单 -->
@@ -104,11 +104,16 @@ import { safeStorage } from "@/utils/safeStorage.mjs";
 import { finishStorageReset, isStorageWriteBlocked } from "@/utils/storageReset.mjs";
 import { applyTraditionalChinese } from "@/utils/traditionalChinese.mjs";
 import initCollapseCards from "@/utils/collapseCards.mjs";
+import {
+  loadSettingsPanel,
+  settingsPanelComponent,
+  warmDeferredPanels,
+} from "@/utils/deferredPanels.mjs";
 
 // const screenWidth = ref(0);
 const route = useRoute();
 const store = mainStore();
-const { frontmatter, page } = useData();
+const { frontmatter, page, theme } = useData();
 const {
   loadingStatus,
   curtainCovering,
@@ -128,6 +133,15 @@ const {
   traditionalChineseEnabled,
 } = storeToRefs(store);
 let fontSwitchTaskId = 0;
+
+// 设置面板默认不参与首屏执行；用户提前打开时立即提权加载，不等空闲队列。
+watch(
+  () => store.showSettings,
+  (show) => {
+    if (show) loadSettingsPanel();
+  },
+  { immediate: true },
+);
 
 // 导入后检查
 const importCheckVisible = ref(false);
@@ -437,6 +451,8 @@ onMounted(() => {
       requestAnimationFrame(() => finishStorageReset());
     });
   }
+  // 首屏渲染完成后依次预热搜索与设置，避免首次打开时才下载和初始化重依赖。
+  warmDeferredPanels({ searchEnabled: Boolean(theme.value.search?.enable) });
 });
 
 onBeforeUnmount(() => {
