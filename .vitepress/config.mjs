@@ -529,7 +529,8 @@ export default withPwa(
             options: {
               cacheName: "font-cache",
               expiration: {
-                maxEntries: 100,
+                // public/fonts 下共有 110 个字体文件；移出预缓存后需要靠运行时缓存按访问保存
+                maxEntries: 140,
                 maxAgeSeconds: 30 * 24 * 60 * 60, // 30 天
               },
             },
@@ -595,9 +596,22 @@ export default withPwa(
             },
           },
         ],
-        // 预缓存构建产物：不再预缓存 HTML/JSON，
-        // 否则 Workbox precache 路由会优先于上面的网络优先路由，刷新仍读旧内容。
-        globPatterns: ["**/*.{js,css,ico,png,jpg,jpeg,gif,svg,woff2,ttf}"],
+        // 只预缓存应用壳与离线启动所需的最小资源：
+        // 路由 JS、按功能加载的 chunk、字体和图片交给上面的运行时缓存按访问写入。
+        // 全量预缓存会在首次安装时把未访问页面、全部字体子集和按功能加载的依赖一起下载。
+        // manifest.webmanifest 与 manifest 图标由 PWA 插件单独加入清单。
+        globPatterns: [
+          "assets/app.*.js",
+          "assets/chunks/assets.*.js",
+          "assets/chunks/browser.*.js",
+          "assets/chunks/framework.*.js",
+          "assets/chunks/metadata.*.js",
+          "assets/chunks/rolldown-runtime.*.js",
+          "assets/chunks/theme.*.js",
+          "assets/style.*.css",
+          "fonts/iconfont/iconfont.css",
+          "fonts/iconfont/iconfont.woff2",
+        ],
         globIgnores: ["**/sitemap.xml", "**/rss.xml"],
         // 排除路径
         navigateFallbackDenylist: [
