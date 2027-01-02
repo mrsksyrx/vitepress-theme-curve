@@ -764,6 +764,11 @@ html.high-contrast-max .about {
     background: #ffffff !important;
   }
 
+  // 技能图标的品牌色圆底保留，白图标不能被上面的通配染色规则染黑
+  .skills-logo .iconfont {
+    color: #ffffff !important;
+  }
+
   .view-btn {
     background: #000000 !important;
     color: #ffffff !important;
@@ -802,6 +807,11 @@ html.dark.high-contrast-max .about {
   .skills-item {
     border-color: #ffffff !important;
     background: #000000 !important;
+  }
+
+  // 技能图标的品牌色圆底保留，白图标不能被上面的通配染色规则染黑
+  .skills-logo .iconfont {
+    color: #ffffff !important;
   }
 
   .view-btn {
