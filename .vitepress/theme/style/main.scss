@@ -698,6 +698,43 @@ html.high-contrast-max {
     border: 2px solid #000000 !important;
   }
 
+  // 分类、文章操作按钮：背景变量在最高对比度下已变纯黑，需与标签同处理（白底黑框黑字）
+  .cat-item,
+  .share-btn,
+  .edit-link,
+  .report {
+    background: transparent !important;
+    border: 2px solid #000000 !important;
+    &:hover {
+      background: #000000 !important;
+      color: #ffffff !important;
+      .iconfont {
+        color: #ffffff !important;
+      }
+    }
+  }
+
+  // 分类/标签计数徽标：原背景随 --main-card-border 变黑会与文字同色
+  .type-item .num {
+    background: transparent !important;
+    border: 2px solid #000000 !important;
+    color: #000000 !important;
+  }
+  .type-item.choose .num,
+  .type-item:hover .num {
+    border-color: #ffffff !important;
+    color: #ffffff !important;
+  }
+
+  // 项目页横幅：.s-card 的纯白背景会抹掉背景图，白字需改黑字
+  .banner-page.image {
+    color: #000000 !important;
+    .top .title-small,
+    .footer .footer-left {
+      color: #000000 !important;
+    }
+  }
+
   // 链接卡片
   .link-card {
     background: transparent !important;
@@ -1186,6 +1223,43 @@ html.dark.high-contrast-max {
   .tag-item {
     background: transparent !important;
     border: 2px solid #ffffff !important;
+  }
+
+  // 分类、文章操作按钮：背景变量在最高对比度下已变纯白，需与标签同处理（黑底白框白字）
+  .cat-item,
+  .share-btn,
+  .edit-link,
+  .report {
+    background: transparent !important;
+    border: 2px solid #ffffff !important;
+    &:hover {
+      background: #ffffff !important;
+      color: #000000 !important;
+      .iconfont {
+        color: #000000 !important;
+      }
+    }
+  }
+
+  // 分类/标签计数徽标：原背景随 --main-card-border 变白会与文字同色
+  .type-item .num {
+    background: transparent !important;
+    border: 2px solid #ffffff !important;
+    color: #ffffff !important;
+  }
+  .type-item.choose .num,
+  .type-item:hover .num {
+    border-color: #000000 !important;
+    color: #000000 !important;
+  }
+
+  // 项目页横幅
+  .banner-page.image {
+    color: #ffffff !important;
+    .top .title-small,
+    .footer .footer-left {
+      color: #ffffff !important;
+    }
   }
 
   // 链接卡片
